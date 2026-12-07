@@ -1506,6 +1506,9 @@ details.more summary {
 .sb-fill { width: 100%; background: #43a047; border-radius: 3px 3px 0 0; transform-origin: bottom; animation: bar-grow 0.6s ease-out both; }
 .sb-fill.minus { background: #e53935; border-radius: 0 0 3px 3px; transform-origin: top; }
 .sb-age { text-align: center; font-size: 0.65rem; color: #777; }
+.sb-mark { text-align: center; font-size: 0.65rem; line-height: 1.2; font-weight: bold; white-space: nowrap; }
+.sb-mark.minus { color: #c0392b; }
+.sb-mark.plus { color: #2e7d32; }
 .wide-bars .sb-age { font-size: 0.55rem; }
 .wide-bars .sb-wrap { gap: 1px; }
 @keyframes bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
@@ -1771,3 +1774,37 @@ details.more-card summary { cursor: pointer; color: #1e4f9a; font-size: 0.85rem;
 /* 100人のます：1番は右上（ふつうは左上から読むので、かどに小さく書く） */
 .hundred { position: relative; }
 .hundred::after { content: "1番"; position: absolute; right: 6px; top: -13px; font-size: 9px; line-height: 1; color: #1e4f9a; }
+
+/* ---------- 因果の1行（どの画面でも同じ形・CLAUDE.md 1-2章）：[何をした] → [箱] → [箱] ---------- */
+.cause-title { font-weight: bold; margin: 0 0 4px; font-size: 0.9rem; }
+.cause-title small { font-weight: normal; color: #666; font-size: 0.72rem; margin-left: 4px; }
+.cause-line { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; margin: 4px 0 8px; font-size: 0.85rem; }
+.cl-box { padding: 2px 7px; border-radius: 6px; background: #f1f3f6; white-space: nowrap; }
+.cl-box.cl-what { font-weight: bold; background: #fff; border: 1px solid #c9cfdb; white-space: normal; }
+/* 1行目は「何をした」だけ。2行目に → 箱 → 箱（ラフどおりの2行） */
+.cause-line .cl-break { flex-basis: 100%; height: 0; }
+.cause-line { row-gap: 4px; }
+.cl-box.plus { background: #e6f4ea; color: #2e7d32; font-weight: bold; }
+.cl-box.risk { background: #fff1e0; color: #c25e00; font-weight: bold; }
+.cl-box.minus { background: #fdeaea; color: #c62828; font-weight: bold; }
+.cl-box.usual { background: #eee; color: #666; }
+.cl-arrow { color: #888; }
+
+/* ---------- 60歳② 貯金：線グラフ・印・帯（2026-12-07） ---------- */
+.money-row.usual .money-amount { color: #666; }
+.money-row.usual .money-bar span { background: #b0b0b0; }
+.badge.biggest { background: #c62828; color: #fff; font-size: 0.7rem; padding: 1px 6px; border-radius: 8px; }
+.savings-line { width: 100%; height: auto; display: block; margin: 6px 0 2px; }
+.savings-line .sl-up { fill: #e6f4ea; }
+.savings-line .sl-down { fill: #fdeaea; }
+.savings-line .sl-zero { stroke: #555; stroke-width: 1.5; }
+.savings-line .sl-line { fill: none; stroke: #1e4f9a; stroke-width: 2.5; stroke-linejoin: round; }
+.savings-line .sl-y { font-size: 10px; fill: #666; text-anchor: end; }
+.savings-line .sl-x { font-size: 10px; fill: #666; text-anchor: middle; }
+.savings-line .sl-mk { fill: #fff; stroke: #c25e00; stroke-width: 2; }
+.savings-line .sl-mk-no { font-size: 10px; font-weight: bold; fill: #c25e00; text-anchor: middle; }
+.marker-list { list-style: none; padding: 0; margin: 4px 0 0; font-size: 0.85rem; }
+.marker-list li { margin: 3px 0; }
+.marker-list .mk-no { color: #c25e00; font-weight: bold; }
+
+.job-compare .risk { color: #c25e00; }

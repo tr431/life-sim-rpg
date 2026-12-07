@@ -35,7 +35,6 @@ const MONTHLY_FIELDS = ["partTimeMonthly", "monthlySaving", "allowance", "living
 // 空欄のときの説明に足す、ひとこと
 // （平均が「どんな人の平均か」を伝えるため）
 const HINT_NOTES = {
-  scholarshipTotal: "（借りている人の平均）",
   savings: "（貯金をしている大学生の平均）",
 };
 
@@ -119,7 +118,7 @@ function renderProgressBar(screenId) {
 const SCREEN_GUIDES = {
   "screen-title":   "はじめの画面。ここから、あなたの人生のシミュレーションが始まる。",
   "screen-mode":    "遊び方を選ぶ画面。自分のデータで遊ぶか、別の人の人生で遊ぶかが変わる。",
-  "screen-form":    "あなたのデータを入れる画面（入力は自由。空欄は日本の平均）。入れた数字で、お金の計算が変わる。",
+  "screen-form":    "",   // 下の「すべて任意です…」の注と同じことなので、出さない
   "screen-confirm": "入れた内容をたしかめる画面。保存すると、0歳からの振り返りが始まる。",
   "screen-review":  "0歳から今までをふりかえる画面（見るだけ）。あなたにかかったお金がわかる。",
   "screen-past":    "正直に入れるほど正確に。点はあとで見せます。",
@@ -132,7 +131,7 @@ const SCREEN_GUIDES = {
       event: ["どうするか1つ選ぶ", "大学のイベント。どうするかを1つ選ぶ。選んだあとで、カードに進む。"],
       cards: ["やり方を1つ選ぶ", "カードを1枚ずつ見て、やり方を1つ選ぶ。選ぶと、上の「上から◯番目」（同じ大学の100人の中の、年収の順位の見込み）がその場で動く。"],
       time: ["のこりの時間をわける（＋／−）", "のこりの時間を ＋／− で、バイト・遊び・休みなどにわける。下の100人のますで、あなたの点が動く。"],
-      result: [grade + "年生のおわり", grade + "年生のおわり。順位・貯金・疲れがどう変わったかを見る。"],
+      result: ["", grade + "年生のおわり。この1年で何が効いたか・順位・貯金を見る。"],
     };
     const t = texts[step] || texts.cards;
     return long ? t[1] : t[0];
@@ -144,7 +143,7 @@ const SCREEN_GUIDES = {
     return document.getElementById("job-result").hidden ? "4年間の行動の点で、ES と面接の通りやすさが決まる。" :
       "就職先と、同じ大学の100人の中の位置。";
   },
-  "screen-work":    "社会人の画面。人生のイベント（結婚・家・失業など）で選ぶ。これで、お金と貯金が変わる。",
+  "screen-work":    "",   // 下の1行（5年ごとに進みます…）と同じことなので、出さない
   "screen-end":     "60歳のまとめの画面。あなたの人生の年収と貯金を、日本の平均や「もしも」の人生とくらべる。",
 };
 
@@ -167,7 +166,9 @@ function updateScreenGuide(screenId) {
       screen.insertBefore(el, screen.firstChild);
     }
   }
-  el.textContent = "🧭 " + (typeof guide === "function" ? guide() : guide);
+  const text = typeof guide === "function" ? guide() : guide;
+  el.hidden = !text;
+  el.textContent = "🧭 " + text;
 }
 
 
@@ -322,41 +323,6 @@ function fillSelect(field) {
   }
 }
 
-// 時間配分の入力欄を5つ作る関数
-function buildTimeInputs() {
-  const box = document.getElementById("time-inputs");
-  box.innerHTML = "";
-  for (const item of TIME_ITEMS) {
-    const label = document.createElement("label");
-    label.textContent = item.label;
-    label.htmlFor = "time-" + item.key;
-
-    const input = document.createElement("input");
-    input.type = "number";
-    input.id = "time-" + item.key;
-    input.min = "0";
-    input.max = String(TIME_TOTAL);
-    // 数字を入れるたびに合計を計算しなおす
-    input.addEventListener("input", updateTimeTotal);
-
-    box.appendChild(label);
-    box.appendChild(input);
-  }
-}
-
-// 時間配分の合計を表示する関数
-function updateTimeTotal() {
-  let total = 0;
-  for (const item of TIME_ITEMS) {
-    const value = Number(document.getElementById("time-" + item.key).value);
-    total += value;
-  }
-  const totalEl = document.getElementById("time-total");
-  totalEl.textContent = total;
-  // 合計が10でなければ赤くする（全部空欄の 0 はOK）
-  totalEl.parentElement.classList.toggle("ng", total !== 0 && total !== TIME_TOTAL);
-}
-
 // フォームで選ばれている住まいを返す関数（空欄なら初期値）
 function getFormHousing() {
   const housing = document.getElementById("housing").value;
@@ -370,9 +336,16 @@ function fillHints() {
 
   for (const field of CHARACTER_FIELDS) {
     const hint = document.getElementById("hint-" + field);
+    if (!hint) {
+      continue;   // 入力欄のない項目（時間の使い方は「ここまでの大学生活」で聞く）
+    }
     hint.innerHTML = "";
 
     let text = "空欄なら：" + formatValue(field, getDefaultValue(field, housing));
+    // 奨学金は空欄なら 0円。平均は「借りている人だけ」の参考として見せる
+    if (field === "scholarshipTotal") {
+      text = "空欄なら：0円（借りていない）。参考：借りている人の平均は " + formatValue(field, getDefaultValue(field, housing));
+    }
 
     // 住まいで変わる項目は「自宅生の平均」などと書く
     if (getDefaultInfo(field).byHousing) {
@@ -413,15 +386,13 @@ function updateHousingSection() {
   fillHints();
 }
 
-// 大学に行かないときは、時間配分の欄をかくす関数
+// 大学に行かないときは、大学の就職先の欄をかくす関数
 function updateTimeSection() {
   let university = document.getElementById("university").value;
   // 空欄なら初期値（平均・仮）で考える
   if (university === "") {
     university = getDefaultValue("university");
   }
-  document.getElementById("time-section").hidden = university === "none";
-  // 大学の就職先の割合も、大学に行く人だけ
   document.getElementById("field-largeCompanyShare").hidden = university === "none";
 }
 
@@ -435,7 +406,6 @@ function openForm() {
     select.value = "";
   });
   document.getElementById("form-errors").hidden = true;
-  updateTimeTotal();
   updateTimeSection();
   updateHousingSection();
   showScreen("screen-form");
@@ -480,25 +450,8 @@ function readForm() {
     // 仕送り（実家なら小遣い）・生活費：実家の人も一人暮らしの人も読む
     allowance: readNumber("allowance"),
     livingCost: readNumber("livingCost"),
-    time: null,
+    time: null,   // 時間の使い方は、あとの「ここまでの大学生活」で聞く
   };
-
-  // 時間配分：どれか1つでも入っていたら読む（空欄の項目は 0）
-  // かくれているとき（大学に行かない）は読まない
-  if (!document.getElementById("time-section").hidden) {
-    const time = {};
-    let anyFilled = false;
-    for (const item of TIME_ITEMS) {
-      const points = readNumber("time-" + item.key);
-      if (points !== null) {
-        anyFilled = true;
-      }
-      time[item.key] = points === null ? 0 : points;
-    }
-    if (anyFilled) {
-      input.time = time;
-    }
-  }
 
   return input;
 }
@@ -667,6 +620,40 @@ function escapeHtml(text) {
 // 「仮」のバッジの HTML
 const KARI_BADGE = ' <span class="badge kari">仮</span>';
 
+// 因果の1行（どの画面でも同じ形・CLAUDE.md 1-2章）：[何をした] → [箱] → [箱] → …
+// parts：[{ text, cls }]（cls：plus＝緑／minus＝赤（お金が出る）／risk＝オレンジ／usual＝灰色／""）。最初の箱が「何をした」
+function causeLineHtml(parts, kari) {
+  return '<p class="cause-line">' + parts.map(function (p, i) {
+    return '<span class="cl-box' + (i === 0 ? " cl-what" : "") + (p.cls ? " " + p.cls : "") + '">' + escapeHtml(p.text) + "</span>";
+  }).join('<span class="cl-arrow" aria-hidden="true">→</span>').replace('</span><span class="cl-arrow"', '</span><span class="cl-break"></span><span class="cl-arrow"') +
+    (kari ? KARI_BADGE : "") + "</p>";   // 1行目は「何をした」だけ、2行目に → 箱 → 箱（cl-break で折り返す）
+}
+
+// 100万円以上は1万円の単位にまるめる（「+777.2万円」→「+777万円」。因果の1行・印・帯で形をそろえる）
+function roundMan(yen) {
+  return Math.abs(yen) >= 1000000 ? Math.round(yen / 10000) * 10000 : yen;
+}
+
+// 金額の箱（+◯万 ／ −◯万）
+function signedManText(yen) {
+  return (yen > 0 ? "+" : yen < 0 ? "−" : "±") + manText(roundMan(Math.abs(yen)));
+}
+
+// 大学の選択の因果の1行：[🔬 ゼミ「ゼミに入る」] → [点 +3] → [上から 50→47番目] → [60歳までの年収 +914万]
+// e：engine.js の yearChoiceEffects の1つ（もどしたとき → 今）
+// fromWord：順位の箱の前の部分（1年のまとめは「しないなら」。上の「年のはじめ→今」の順位と区別する）
+// years：点が何年分か（1年のまとめは「このペースで続けたら」なので、のこりの年数）
+function choiceCauseHtml(e, fromWord, years) {
+  const parts = [{ text: e.icon + " " + e.label + "「" + e.what + "」" }];
+  parts.push({ text: "点 " + (e.scoreDiff >= 0 ? "+" : "−") + Math.abs(Math.round(e.scoreDiff * 10) / 10) + (years ? "（" + years + "年分）" : ""), cls: e.scoreDiff >= 0 ? "plus" : "risk" });
+  if (e.fromCenter !== null && e.toCenter !== null) {
+    parts.push({ text: (fromWord ? fromWord + " " + rankOf(e.fromCenter) + "番目 → " + rankOf(e.toCenter) + "番目" : "上から " + rankOf(e.fromCenter) + "→" + rankOf(e.toCenter) + "番目"),
+      cls: e.lifetimeDiff >= 0 ? "plus" : "risk" });
+  }
+  parts.push({ text: "60歳までの年収 " + signedManText(e.lifetimeDiff), cls: e.lifetimeDiff >= 0 ? "plus" : "risk" });
+  return causeLineHtml(parts, true);
+}
+
 // メッセージの種類（engine.js の kind）と、画面に出すラベル
 const MESSAGE_KINDS = {
   fact: "現実",
@@ -726,13 +713,16 @@ function renderMoney(boxId, items, totals, maxAmount) {
   }
 
   for (const item of items) {
-    const sign = item.kind === "minus" ? "−" : "+";
+    const sign = item.kind === "plus" || item.kind === "loan" ? "+" : "−";
     const width = max > 0 ? Math.max(2, item.amount / max * 100) : 0;
     const row = document.createElement("div");
     row.className = "money-row " + item.kind;
     let label = escapeHtml(item.label) + (item.kari ? KARI_BADGE : "");
     if (item.kind === "loan") {
       label += '<span class="loan-note">⚠️借りたお金（あとで返す）</span>';
+    }
+    if (item.mark) {
+      label += ' <span class="badge biggest">' + escapeHtml(item.mark) + "</span>";
     }
     row.innerHTML =
       '<div class="money-top"><span class="money-label">' + label + "</span>" +
@@ -1950,9 +1940,20 @@ function renderYearTiles(c, age, row, isLast) {
   // 奨学金（借りたお金）をのぞくとマイナスの年は、ふえた分を緑にしない（借りたお金で「良いこと」に見えないように）
   const loanOnly = row.scholarshipIncome > 0 && row.change - row.scholarshipIncome < 0;
   html += tile("貯金", '<span id="tile-savings"></span>', (row.change >= 0 ? "+" : "") + manHtml(row.change), row.change >= 0 && !loanOnly ? "plus" : "");
-  html += row.sick ? tile("疲れ", "🤒 病気", "休みをふやそう", "risk") :
-    tile("疲れ", f.after + "/" + f.line, f.chance > 0 ? "⚠️ 病気 " + percentText(f.chance) : "OK", f.chance > 0 || f.after > f.before ? "risk" : "");
+  // 疲れは、病気・病気のリスク・ふえたときだけ出す（OK のときは出さない。1画面1〜2メッセージ）
+  if (row.sick) {
+    html += tile("疲れ", "🤒 病気", "休みをふやそう", "risk");
+  } else if (f.chance > 0 || f.after > f.before) {
+    html += tile("疲れ", f.after + "/" + f.line, f.chance > 0 ? "⚠️ 病気 " + percentText(f.chance) : "ふえた", "risk");
+  }
   document.getElementById("uni-tiles").innerHTML = html;
+
+  // この1年で効いたこと：因果の1行を大きい順に2本まで（engine.js の yearChoiceEffects）。高卒など見込みのない人は出さない
+  const effects = rank !== null ? yearChoiceEffects(c, age, game.points).slice(0, 2) : [];
+  document.getElementById("uni-causes").innerHTML = rank === null ? "" :
+    '<p class="cause-title">この1年で効いたこと<small>（「しない・最低限」とくらべて。このペースで続けたら）</small></p>' +
+    (effects.length ? effects.map(function (e) { return choiceCauseHtml(e, "しないなら", UNIVERSITY_START_AGE + UNIVERSITY_YEARS - age); }).join("") :
+      '<p class="note">年収の見込みを動かす選択は、ありませんでした</p>');
   countUp(document.getElementById("tile-savings"), row.savings);
 
   // 奨学金（借りたお金）：しまもようの1行と、のぞいたときの増減
@@ -2071,7 +2072,7 @@ function renderJobFlow(revealed) {
   const luck = down ? "今回は運で下へ。" : (resultRank < game.jobRankBefore ? "今回は運で上へ。" : "");
   compareBox.innerHTML = '<p class="job-better">🎲 ' + luck + "平均では行動が効く" + KARI_BADGE +
     (down ? "<br>社会人になってからも、選択で上げられます" : "") + "</p>" +
-    compareListHtml(game.jobBetter);
+    '<details class="more"><summary>くわしく：60歳までの年収（何もしなかったら／あなた／よく選んだら）</summary>' + compareListHtml(game.jobBetter) + "</details>";
 }
 
 // 就活の3つの段の図（SVG）：段ごとに ES → 面接 → 内定 の門。線の太さ＝その段で受かる%
@@ -2160,7 +2161,7 @@ function compareListHtml(rows) {
   return '<p class="preview-label">60歳までの年収（平均）' + KARI_BADGE + '</p><table class="job-compare compact">' +
     rows.map(function (r) {
       const d = r.outlook.lifetime - mine;
-      const diff = r.key === "you" ? "" : '<span class="' + (d >= 0 ? "plus" : "minus") + '">' + (d >= 0 ? "+" : "−") + manText(Math.abs(d)) + "</span>";
+      const diff = r.key === "you" ? "" : '<span class="' + (d >= 0 ? "plus" : "risk") + '">' + (d >= 0 ? "+" : "−") + manText(Math.abs(d)) + "</span>";
       return "<tr" + (r.key === "you" ? ' class="you"' : "") + "><td>" + names[r.key] + "</td><td>" + manText(r.outlook.lifetime) + "</td><td>" + diff + "</td></tr>";
     }).join("") + "</table>";
 }
@@ -2306,6 +2307,28 @@ function revealJobResult() {
     document.getElementById("job-outlook-more").innerHTML = "";
   }
 
+  // 因果の1行（武器の名前から・2026-12-07 ユーザー）：[🔬 ゼミ・卒論 ＋ 🎾 サークル] → [行動の点 +8] → [上の段 ES ✓ 面接 ✓] → [上から◯番目]
+  // 60歳までの年収は「くわしく」の表（平均）で見せる。ここに運の入った年収を出すと、表の平均と2つの数字になってまぎらわしいため
+  if (showExpect && job.result) {
+    const score = jobHuntingScore(c).score;
+    const top = actionBreakdown(c).top.map(function (w) {
+      const card = DATA.studentCards.find(function (k) { return k.id === w.id; });
+      return (card ? card.icon + " " : "") + w.label;
+    });
+    const log = job.result.log || [];
+    const won = log.findIndex(function (l) { return l.interview; });
+    const offers = game.jobFlow ? game.jobFlow.offers : [];
+    const rankNow = placed ? rankOf(job.result.position) : null;
+    document.getElementById("job-cause").innerHTML = causeLineHtml([
+      { text: top.length ? top.join(" ＋ ") : "📚 授業 ＋ 📝 就活の準備" },
+      { text: "行動の点 " + (score >= 0 ? "+" : "−") + Math.abs(score), cls: score > 0 ? "plus" : (score < 0 ? "risk" : "") },
+      won >= 0 && offers[won] ? { text: jobTier(offers[won].tier).label + " ES ✓ 面接 ✓", cls: "plus" } : { text: "どの段も ✗ → 非正規", cls: "risk" },
+      placed ? { text: "上から " + rankNow + "番目（見込み " + game.jobRankBefore + "番目・🎲運）", cls: rankNow <= game.jobRankBefore ? "plus" : "risk" } : { text: "非正規の年収", cls: "risk" },
+    ], true);
+  } else {
+    document.getElementById("job-cause").innerHTML = "";
+  }
+
   renderKeepLine(c);
   renderDayAt30(c);
   renderMessages("job-impact", jobStageMessages(game.character, job.result).concat(job.impact));
@@ -2353,6 +2376,9 @@ function openWork() {
   game.chapterFrom = 0;               // この章の最初の行（workRows の番号）
   document.getElementById("chapter-card").hidden = true;
   document.getElementById("work-progress").hidden = false;
+  // 章でしまった絵と説明を出しなおす（もう一度遊ぶとき）
+  document.querySelector("#screen-work .hero").hidden = false;
+  document.getElementById("work-subtitle").hidden = false;
 
   let job;
   if (c.employment === "freeter") {
@@ -2363,9 +2389,7 @@ function openWork() {
     job = "会社員（会社の規模は平均）";
   }
   document.getElementById("work-title").textContent = "社会人（" + t.workFrom + "〜" + LAST_WORK_AGE + "歳）";
-  document.getElementById("work-subtitle").textContent =
-    "働き方：" + job + "。経済：" + SCENARIO_LABELS[c.scenario] + "（" + scenarioDescription(c.scenario) + "）。" +
-    "5年ごとの章で進みます。結婚・子ども・家のイベントでは、止まって選びます。章のおわりに、その5年の出来事を1枚ずつ見せます。";
+  document.getElementById("work-subtitle").textContent = "5年ごとに進みます。結婚・家では止まって選びます（" + job + "・経済 " + SCENARIO_LABELS[c.scenario] + "）";
 
   document.getElementById("work-done").hidden = true;
   document.getElementById("life-event").hidden = true;
@@ -2405,16 +2429,22 @@ function countUp(el, yen, format) {
 }
 
 // 貯金の棒（1年1本）。プラスは緑で上へ、マイナスは赤で下へのびる
-function savingsBarsHtml(rows) {
+// marks：出来事のある年の印（savingsMarkers）。その年の棒の下に アイコン と その年の貯金の増減 を出す（2026-12-07 ユーザー）
+function savingsBarsHtml(rows, marks) {
   const max = Math.max(1, ...rows.map(function (r) { return Math.abs(r.savings); }));
   const hasMinus = rows.some(function (r) { return r.savings < 0; });
+  const markAt = function (age) {
+    const ms = (marks || []).filter(function (m) { return m.age === age; });
+    return ms.length ? '<small class="sb-mark ' + (rows.find(function (r) { return r.age === age; }).change < 0 ? "minus" : "plus") + '">' +
+      ms.map(function (m) { return m.icon; }).join("") + "<br>この年 " + signedManText(rows.find(function (r) { return r.age === age; }).change) + "</small>" : "";
+  };
   return '<div class="sb-wrap' + (hasMinus ? " has-minus" : "") + '">' + rows.map(function (r, i) {
     const h = Math.max(2, Math.round(Math.abs(r.savings) / max * 100));
     const minus = r.savings < 0;
     return '<div class="sb-col" title="' + r.age + "歳：" + manText(r.savings) + '">' +
       '<div class="sb-up">' + (minus ? "" : '<div class="sb-fill" style="height:' + h + "%;animation-delay:" + (i * 60) + 'ms"></div>') + "</div>" +
       '<div class="sb-down">' + (minus ? '<div class="sb-fill minus" style="height:' + h + "%;animation-delay:" + (i * 60) + 'ms"></div>' : "") + "</div>" +
-      '<small class="sb-age">' + r.age + "</small></div>";
+      '<small class="sb-age">' + r.age + "</small>" + markAt(r.age) + "</div>";
   }).join("") + "</div>";
 }
 
@@ -2572,7 +2602,7 @@ function chapterEndFor(age) {
   return Math.min(LAST_WORK_AGE, age < 25 ? 24 : Math.floor(age / 5) * 5 + 4);
 }
 
-// 章のおわり：その5年の貯金の棒と、出来事カードを1枚ずつ
+// 章のおわり：その5年の貯金の棒と、いちばん大きい出来事1枚＋因果の1行。のこりの出来事は「くわしく」（2026-12-07 ユーザー）
 function showChapter() {
   const c = game.character;
   const rows = game.workRows.slice(game.chapterFrom);
@@ -2580,10 +2610,13 @@ function showChapter() {
   for (let i = game.chapterFrom; i < game.workRows.length; i++) {
     cards.push.apply(cards, yearHappenings(game.workRows, i, c).map(function (h) { return Object.assign({ row: game.workRows[i] }, h); }));
   }
-  game.chapterCards = cards;
-  game.chapterCardIndex = 0;
+  // お金の動きがいちばん大きい出来事を1枚目に（同じなら年の順のまま）
+  game.chapterCards = cards.slice().sort(function (a, b) { return Math.abs(b.amount) - Math.abs(a.amount); });
+  // 2章目からは、上の説明と絵をしまう（伝えたいことを上に）
+  document.querySelector("#screen-work .hero").hidden = game.chapterNo > 1;
+  document.getElementById("work-subtitle").hidden = game.chapterNo > 1;
   document.getElementById("chapter-title").textContent = "第" + game.chapterNo + "章 " + rows[0].age + "〜" + rows[rows.length - 1].age + "歳";
-  document.getElementById("chapter-bars").innerHTML = savingsBarsHtml(rows);
+  document.getElementById("chapter-bars").innerHTML = savingsBarsHtml(rows, savingsMarkers(rows, c, rows.length));
   const before = rows[0].savings - rows[0].change;
   const change = rows[rows.length - 1].savings - before;
   document.getElementById("chapter-change").innerHTML = "この章で 貯金 " + (change >= 0 ? '<span class="plus">+' + manText(change) + "</span>" : manHtml(change)) +
@@ -2600,15 +2633,30 @@ const HAPPENING_AMOUNT_LABELS = {
   layoff: "失業手当", care: "介護の費用（1年）", negative: "この1年の貯金の増減", recovered: "この1年の貯金の増減",
 };
 
-// 出来事カードを1枚だけ大きく出す（なければ「大きな出来事なし」）
+// 出来事の因果の1行：[💍 29歳 結婚した] → [結婚費用 −454万] → [貯金 174万→−258万]
+// 貯金がマイナスになった年は、最初の箱を原因（ふだんの年とちがう出費のいちばん大きいもの。engine.js の savingsGroups）にする
+// main：カードの大きな数字で同じお金を出しているときは、お金の箱をはぶく（同じ数字を2回出さない）
+function happeningCauseHtml(h, main) {
+  const r = h.row;
+  const yen = function (x) { return (x < 0 ? "−" : "") + manText(Math.abs(x)); };
+  const savings = { text: "貯金 " + yen(r.savings - r.change) + "→" + yen(r.savings), cls: r.change >= 0 ? "plus" : "minus" };
+  if (h.kind === "negative") {
+    const cause = savingsGroups([r]).causes[0];
+    return causeLineHtml([
+      { text: cause ? cause.icon + " " + r.age + "歳 " + cause.label + " −" + manText(cause.amount) : "🛒 " + r.age + "歳 生活費が手取りより多い" },
+      { text: "この1年 " + signedManText(r.change), cls: "minus" }, savings]);
+  }
+  const income = h.kind === "job" || h.kind === "layoff";
+  const money = { text: HAPPENING_AMOUNT_LABELS[h.kind] + " " + (income ? manText(roundMan(h.amount)) : signedManText(h.amount)), cls: income || h.amount > 0 ? "plus" : "minus" };
+  return causeLineHtml([{ text: h.icon + " " + h.title }, money, savings]);
+}
+
+// いちばん大きい出来事カードを1枚だけ大きく出す（なければ「大きな出来事なし」）。のこりは因果の1行にして「くわしく」へ
 function renderChapterCard() {
   const box = document.getElementById("chapter-happening");
   const cards = game.chapterCards;
-  const h = cards[game.chapterCardIndex];
-  const button = document.getElementById("btn-chapter-next");
-  const last = game.chapterCardIndex >= cards.length - 1;
-  button.textContent = !last ? "つぎへ →（" + (game.chapterCardIndex + 1) + "／" + cards.length + "）" :
-    game.workAge > LAST_WORK_AGE ? "60歳のまとめへ →" : "次の章へ →";
+  const h = cards[0];
+  document.getElementById("btn-chapter-next").textContent = game.workAge > LAST_WORK_AGE ? "60歳のまとめへ →" : "次の章へ →";
   if (!h) {
     box.innerHTML = '<p class="note">この5年は、大きな出来事はありませんでした。</p>';
     return;
@@ -2620,15 +2668,15 @@ function renderChapterCard() {
     '<p class="hp-title">' + escapeHtml(h.title) + "</p>" +
     '<p class="hp-amount-label">' + HAPPENING_AMOUNT_LABELS[h.kind] + "</p>" +
     '<p class="hp-amount' + (h.kind === "job" || h.kind === "layoff" ? " income" : "") + '" id="hp-amount"></p>' +
-    '<p class="hp-detail">' + escapeHtml(h.detail) + "</p></div>";
+    "</div>" + happeningCauseHtml(h, true);
   if (h.kind === "negative") {
-    // はじめてマイナスになった年：お金の流れの図をそのまま見せる ＋ 立て直す道（文だけ。立て直しの選択は v2）
-    html += '<p class="preview-label">' + h.row.age + "歳の1年のお金の流れ（いちばん大きい出費に ▶）</p>" + flow +
-      '<p class="tip">💡 立て直す道：共働き（相手も働く）・家賃の安い家・給料日に先取り貯金・資格や転職で手取りを上げる。' +
-      "結婚・出産・家の頭金の年は、貯金が少ないと一時的にマイナスになりやすい</p>";
-  } else {
-    html += '<details class="hp-more"><summary>くわしく：' + h.row.age + "歳の1年のお金の流れ</summary>" + flow + "</details>";
+    // はじめてマイナスになった年：立て直す道を1つだけ（立て直しの選択は v2）
+    html += '<p class="tip">💡 立て直す道：給料日に先取り貯金（ほかの道は ④ 今日からできること）</p>';
   }
+  // くわしく：その年のお金の流れ と、のこりの出来事（因果の1行）
+  const others = cards.slice(1);
+  html += '<details class="hp-more"><summary>くわしく：' + h.row.age + "歳のお金の流れ" + (others.length ? "・ほかの出来事（" + others.length + "）" : "") + "</summary>" +
+    '<p class="hp-detail">' + escapeHtml(h.detail) + "</p>" + flow + others.map(function (x) { return happeningCauseHtml(x, false); }).join("") + "</details>";
   box.innerHTML = html;
   // 手取り・失業手当は「入るお金」なので + をつけない（貯金がふえた額ではない）
   const incomeKind = h.kind === "job" || h.kind === "layoff";
@@ -2637,13 +2685,8 @@ function renderChapterCard() {
   });
 }
 
-// 「つぎへ」：次のカード → 次の章 → 60歳
+// 「次の章へ」：次の章 → 60歳
 function nextChapterStep() {
-  if (game.chapterCardIndex < game.chapterCards.length - 1) {
-    game.chapterCardIndex++;
-    renderChapterCard();
-    return;
-  }
   document.getElementById("chapter-card").hidden = true;
   document.getElementById("work-progress").hidden = false;
   game.chapterNo++;
@@ -2780,6 +2823,12 @@ function finishWork() {
   // 合計の数字
   const rows = game.workRows;
   const last = rows[rows.length - 1];
+  // 社会人のおわり：グラフ（上）と原因3行だけ（くわしい表は 60歳② の「くわしく」。2026-12-07 ユーザー）
+  const markers = savingsMarkers(rows, game.character, 5);
+  document.getElementById("work-progress").hidden = true;
+  document.getElementById("work-causes").innerHTML = '<p class="cause-title">' + last.age + "歳の終わりの貯金 " + manHtml(last.savings) + "</p>" +
+    savingsLineSvg(rows, markers) + '<ol class="marker-list">' + markerListHtml(markers) + "</ol>" +
+    '<p class="cause-title">おもな原因<small>（ふだんの年とちがう出費）</small></p>' + savingsCausesHtml(rows, 3);
   renderKv("work-stats", lifeStatsRows(rows).concat(mortgageLeftRows(), [
     ["60歳の貯金", manHtml(last.savings), "total"],
   ]));
@@ -2824,7 +2873,8 @@ function lifeStatsRows(rows) {
     ["　うち 児童手当", "childAllowance"],
     ["　うち 失業手当", "unemploymentBenefit"],
     ["　うち 介護休業給付", "careLeaveBenefit"],
-    ["生活費の合計", "living"],
+    ["生活費の合計（家賃・子どもの教育費をふくむ）", "living"],
+    ["　うち 家賃", "livingRegional"],
     ["　うち 子どもの教育費（幼稚園〜大学）", "livingChildren"],
     ["　うち 収入に合わせて増えた分", "livingIncomeExtra"],
     ["奨学金の返済の合計", "scholarshipRepayment"],
@@ -3113,13 +3163,17 @@ function renderWhatIfs(c) {
   function quote(text) {
     return '<span class="nowrap">「' + escapeHtml(text) + "」</span>";
   }
-  // 「3年：就活の準備「しない」→「しっかり」」の形（HTML）
-  function change(x) {
-    return x.grade + "年：" + escapeHtml(x.what) + quote(x.from) + "→" + quote(x.to);
+  // 因果の1行（1年のまとめと同じ形）：[🎾 2年 サークル・部活「入る→幹部」] → [点 +3] → [上から 47→38番目] → [60歳までの年収 +1,050万]
+  // glad（やってよかった）は、選んだもの ← 変えていたら、の向きにする（プラスで見せる）
+  function causeOf(x, glad) {
+    const card = DATA.studentCards.find(function (k) { return k.timeKey === x.key; });
+    const icon = x.type === "event" ? (x.key === "club" ? "🎾" : "💼") : (card ? card.icon : "⏱");
+    return { icon: icon, label: x.grade + "年 " + x.what, what: glad ? x.from : x.from + "→" + x.to,
+      scoreDiff: glad ? -x.scoreDiff : x.scoreDiff, fromCenter: glad ? x.toCenter : x.fromCenter, toCenter: glad ? x.fromCenter : x.toCenter,
+      lifetimeDiff: glad ? -x.diff : x.diff };
   }
-  function row(icon, title, html, amount, sub) {
-    return '<div class="whatif-row money-row plus"><p class="whatif-title">' + icon + " " + title + "</p>" +
-      '<div class="money-top"><span class="money-label">' + html + '</span><span class="money-amount">' + amount + "</span></div>" +
+  function row(icon, title, x, glad, sub) {
+    return '<div class="whatif-row"><p class="whatif-title">' + icon + " " + title + "</p>" + choiceCauseHtml(causeOf(x, glad)) +
       (sub ? '<small class="factor-note">' + sub + "</small>" : "") + "</div>";
   }
   // サークルの幹部は1年でも、入っていた年数ぜんぶが武器の深さになる（weaponList）。なぜ大きいかを1行で言う
@@ -3132,22 +3186,27 @@ function renderWhatIfs(c) {
   }
   let html = "";
   if (result.best) {
-    html += row("🥇", "こうしていたら、いちばん上がった", change(result.best), "+" + man(result.best.diff), leadNote(result.best));
+    html += row("🥇", "こうしていたら、いちばん上がった", result.best, false, leadNote(result.best));
   } else {
     html += '<div class="whatif-row"><p class="whatif-title">🥇 こうしていたら、いちばん上がった</p><p>どれを1つ変えても、上がりませんでした。よく選んでいます！</p></div>';
   }
+  // ⚡ は「くわしく」へ（1画面2本まで・2026-12-07 ユーザー）。👍 のあとに足す
+  let more = "";
   if (result.perPoint) {
     const p = result.perPoint;
     // 1ポイントのときは、同じ金額を2回言わない
-    html += row("⚡", "少しの時間で、よく上がった", change(p), "+" + man(p.diff),
+    more = row("⚡", "少しの時間で、よく上がった", p, false,
       (p.points === 1 ? "時間を1ポイントふやすだけで" : "時間 +" + p.points + "ポイントで（1ポイントあたり " + man(p.diff / p.points) + "）") +
       (leadNote(p) ? "。" + leadNote(p) : ""));
   }
   if (result.glad) {
     const g = result.glad;
     // やめていたら下がった ＝ その選択で上がった分として、プラスで見せる（こわがらせない）
-    html += row("👍", "やってよかった（これで上がった）", g.grade + "年：" + escapeHtml(g.what) + quote(g.from), "+" + man(-g.diff),
+    html += row("👍", "やってよかった（これで上がった）", g, true,
       "「" + escapeHtml(g.to) + "」にしていたら、この分 少なかった" + (leadNote(g) ? "。" + leadNote(g) : ""));
+  }
+  if (more) {
+    html += '<details class="more"><summary>くわしく：少しの時間で、よく上がったこと</summary>' + more + "</details>";
   }
   document.getElementById("whatif-list").innerHTML = html;
 
@@ -3242,8 +3301,7 @@ function openEnd() {
   countUp(document.getElementById("end-income"), sumRows(rows, "gross"));
   countUp(document.getElementById("end-savings"), last.savings);
   document.getElementById("end-hundred").innerHTML = rank.indexOf("大卒の中で") === 0 ? hundredHtml("end-hundred", c.wagePosition, true) : "";
-  document.getElementById("end-bars").innerHTML = savingsBarsHtml(rows);
-  renderTopOut(game.uniRows.concat(rows));
+  renderSavingsStory(c, rows);
   renderWorstYear(rows);
   renderMinusCause(last.savings, rows);
 
@@ -3325,13 +3383,90 @@ function showEndPage(page) {
   window.scrollTo(0, 0);
 }
 
-// ② いちばん出ていったお金 3つ（貯金の内訳の出たお金から）
-function renderTopOut(allRows) {
-  const items = savingsBreakdown(allRows).outItems.slice().sort(function (x, y) { return y.amount - x.amount; }).slice(0, 3);
-  document.getElementById("end-top-out").innerHTML = items.map(function (it, i) {
-    return '<div class="money-row minus"><div class="money-top"><span class="money-label">' + ["🥇", "🥈", "🥉"][i] + " " + escapeHtml(it.label) +
-      '</span><span class="money-amount">−' + manText(it.amount) + "</span></div></div>";
+// ② 貯金：22〜60歳の線グラフ＋大きく動いた年の印、人生全体の帯（2026-12-07 ユーザー。CLAUDE.md 1-2章）
+const MARKER_NUMBERS = ["①", "②", "③", "④", "⑤"];
+function renderSavingsStory(c, rows) {
+  const markers = savingsMarkers(rows, c, 5);
+  document.getElementById("end-line").innerHTML = savingsLineSvg(rows, markers);
+  document.getElementById("end-markers").innerHTML = markerListHtml(markers);
+  // 帯：入ったお金（はじめの貯金・手取り）と、出たお金のまとまり。ふだんの出費は灰色、ふだんとちがう出費のいちばん大きいものに印
+  const g = savingsGroups(rows);
+  const biggest = g.causes[0];
+  const items = [{ label: "手取りの合計（世帯）", amount: roundMan(g.takeHome), kind: "plus" }].concat(g.groups.map(function (x) {
+    return { label: x.icon + " " + x.label + (x.usual ? "（ふだんの出費）" : ""), amount: roundMan(x.amount), kind: x.usual ? "usual" : "minus",
+      mark: x === biggest ? "いちばん大きい" : "" };
+  }));
+  document.getElementById("end-band-title").textContent = "お金の出入り（" + g.fromAge + "〜" + g.toAge + "歳の合計）";
+  renderMoney("end-band", items, [
+    [g.fromAge + "歳のはじめの貯金", manHtml(g.start)],
+    ["60歳の貯金", manHtml(g.end)],
+  ]);
+}
+
+// 印のリスト。同じ出来事・同じ金額が続くときは1行にまとめる（「③〜⑤ 44・46・48歳 子どもの大学（4年分）各 −677万円」）
+function markerListHtml(markers) {
+  const groups = [];
+  markers.forEach(function (m, i) {
+    const last = groups[groups.length - 1];
+    if (last && last.m.text === m.text && Math.round(last.m.amount / 10000) === Math.round(m.amount / 10000)) {
+      last.to = i;
+      last.ages.push(m.age);
+    } else {
+      groups.push({ m: m, from: i, to: i, ages: [m.age] });
+    }
+  });
+  return groups.map(function (g) {
+    const no = MARKER_NUMBERS[g.from] + (g.to > g.from ? "〜" + MARKER_NUMBERS[g.to] : "");
+    return '<li><span class="mk-no">' + no + "</span> " + g.ages.join("・") + "歳 " + g.m.icon + " " + escapeHtml(g.m.text) + ' <b class="' + (g.m.amount >= 0 ? "plus" : "minus") + '">' +
+      (g.ages.length > 1 ? "各 " : "") + (g.m.perYear ? "毎年 " : "") + signedManText(g.m.amount) + "</b></li>";
   }).join("");
+}
+
+// おもな原因（ふだんの年とちがう出費）を、因果の1行で n 本：[🥇 👶 子ども] → [22〜59歳で −8,325万]
+function savingsCausesHtml(rows, n) {
+  const g = savingsGroups(rows);
+  if (g.causes.length === 0) {
+    return '<p class="note">ふだんの年とちがう大きな出費は、ありませんでした。</p>';
+  }
+  return g.causes.slice(0, n).map(function (x, i) {
+    return causeLineHtml([{ text: ["🥇", "🥈", "🥉"][i] + " " + x.icon + " " + x.label }, { text: g.fromAge + "〜" + g.toAge + "歳で " + signedManText(-x.amount), cls: "minus" }]);
+  }).join("");
+}
+
+// 貯金の線グラフ（SVG）。0 より上はうすい緑、下はうすい赤。印は ①〜⑤ の丸
+function savingsLineSvg(rows, markers) {
+  const W = 360, H = 190, L = 46, R = 10, T = 12, B = 22;
+  const values = rows.map(function (r) { return r.savings; });
+  let min = Math.min(0, Math.min.apply(null, values));
+  let max = Math.max(0, Math.max.apply(null, values));
+  if (max === min) {
+    max = min + 1000000;
+  }
+  const a0 = rows[0].age, a1 = rows[rows.length - 1].age;
+  const x = function (age) { return L + (age - a0) / Math.max(1, a1 - a0) * (W - L - R); };
+  const y = function (yen) { return T + (max - yen) / (max - min) * (H - T - B); };
+  const pts = rows.map(function (r) { return x(r.age).toFixed(1) + "," + y(r.savings).toFixed(1); }).join(" ");
+  const area = x(a0).toFixed(1) + "," + y(0).toFixed(1) + " " + pts + " " + x(a1).toFixed(1) + "," + y(0).toFixed(1);
+  const label = function (yen) { return (yen < 0 ? "−" : "") + Math.round(Math.abs(yen) / 10000).toLocaleString("ja-JP") + "万"; };
+  let svg = '<svg class="savings-line" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + a0 + "歳から" + a1 + "歳までの貯金の線グラフ。60歳の貯金 " + manText(rows[rows.length - 1].savings) + '">' +
+    '<defs><clipPath id="sl-up"><rect x="0" y="0" width="' + W + '" height="' + y(0).toFixed(1) + '"/></clipPath>' +
+    '<clipPath id="sl-down"><rect x="0" y="' + y(0).toFixed(1) + '" width="' + W + '" height="' + H + '"/></clipPath></defs>' +
+    '<polygon points="' + area + '" class="sl-up" clip-path="url(#sl-up)"/>' +
+    '<polygon points="' + area + '" class="sl-down" clip-path="url(#sl-down)"/>' +
+    '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" class="sl-zero"/>' +
+    '<polyline points="' + pts + '" class="sl-line"/>' +
+    '<text x="' + (L - 4) + '" y="' + (y(max) + 4).toFixed(1) + '" class="sl-y">' + label(max) + "</text>" +
+    '<text x="' + (L - 4) + '" y="' + (y(0) + 4).toFixed(1) + '" class="sl-y">0</text>' +
+    (min < 0 ? '<text x="' + (L - 4) + '" y="' + (y(min) + 4).toFixed(1) + '" class="sl-y">' + label(min) + "</text>" : "");
+  for (let age = Math.ceil(a0 / 10) * 10; age <= a1; age += 10) {
+    svg += '<text x="' + x(age).toFixed(1) + '" y="' + (H - 6) + '" class="sl-x">' + age + "歳</text>";
+  }
+  markers.forEach(function (m, i) {
+    const r = rows.find(function (row) { return row.age === m.age; });
+    svg += '<circle cx="' + x(m.age).toFixed(1) + '" cy="' + y(r.savings).toFixed(1) + '" r="8" class="sl-mk"/>' +
+      '<text x="' + x(m.age).toFixed(1) + '" y="' + (y(r.savings) + 4).toFixed(1) + '" class="sl-mk-no">' + (i + 1) + "</text>";
+  });
+  return svg + "</svg>";
 }
 
 // ② 60歳の貯金がマイナスのとき：おもな原因（いちばんへった年の、いちばん大きい出費）と、④ へのボタン
@@ -3341,10 +3476,10 @@ function renderMinusCause(savings60, rows) {
   if (savings60 >= 0) {
     return;
   }
-  const worst = rows.reduce(function (w, r) { return r.change < w.change ? r : w; }, rows[0]);
-  const big = cashFlowSteps(worst).find(function (st) { return st.largest; });
-  box.innerHTML = "おもな原因：" + worst.age + "歳の" + (big ? escapeHtml(big.label) + "（" + manText(big.amount) + "）" : "出費") +
-    "など、出ていくお金が入るお金より多い年があった" +
+  // おもな原因は、ふだんの年とちがう出費のいちばん大きいもの（生活費・家賃は「ふだんの出費」なので原因にしない。2026-12-07 ユーザー：B）
+  // 原因は、下のグラフの印と帯の「いちばん大きい」で見せる（同じことを3回言わない）。ここは ④ へのリンクだけ
+  const cause = savingsGroups(rows).causes[0];
+  box.innerHTML = (cause ? "" : "ふだんの生活費が手取りより多かった。") +
     ' <button type="button" class="end-go link-button" data-page="4">→ ④ 今日からできること</button>';
 }
 
@@ -3482,9 +3617,6 @@ fillSelect("highSchool");
 fillSelect("university");
 renderScenarioOptions();
 fillSelect("housing");
-
-// 時間配分の入力欄を作る
-buildTimeInputs();
 
 // 「空欄なら：〇〇」の説明を出す
 fillHints();

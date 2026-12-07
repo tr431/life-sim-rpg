@@ -257,13 +257,13 @@ function removeUsedDefault(character, field) {
 
 // 大学に行かない人は、大学生の項目を使わないようにする関数
 function fixForNoUniversity(character) {
-  if (character.university !== "none") {
-    return;
-  }
-  // 奨学金を空欄にしていたなら 0 にする（平均を使うのはおかしいので）
+  // 奨学金を空欄にしていたなら 0 にする（借りていない人も空欄にするので。2026-12-07 ユーザー：大学に行く人も 0）
   if (character.usedDefault.includes("scholarshipTotal")) {
     character.scholarshipTotal = 0;
     removeUsedDefault(character, "scholarshipTotal");
+  }
+  if (character.university !== "none") {
+    return;
   }
   // 時間配分は大学生だけのものなので、なしにする
   character.time = null;
@@ -1023,28 +1023,6 @@ function childLivingForAge(childAge) {
   return t.clothing[i] + t.food[i] + t.goods[i] + t.medical[i] + nursery + t.phone[i] + t.allowance[i] + t.events[i] + t.leisure[i];
 }
 
-// 0〜17歳の「生活の分」の平均（1年）：家計調査の平均の世帯にいる子どもの分を引くのに使う
-function averageChildLiving() {
-  const n = DATA.childRearing.livingByAge.food.length;
-  let sum = 0;
-  for (let k = 0; k < n; k++) {
-    sum += childLivingForAge(k);
-  }
-  return sum / n;
-}
-
-// 家にいる子どもの「生活の分」の合計（1年・今の水準）
-function childrenLivingYearly(character, age) {
-  const lastAge = CHILD_UNIVERSITY_AGES[CHILD_UNIVERSITY_AGES.length - 1];
-  let sum = 0;
-  lifeOf(character).childBirthAges.forEach(function (b) {
-    if (age >= b && age - b <= lastAge) {
-      sum += childLivingForAge(age - b);
-    }
-  });
-  return sum;
-}
-
 // 家にいる子どもの人数（生まれた年から、大学を出るまで ＝ 家族の人数に入れる）
 function childrenAtHome(character, age) {
   const lastAge = CHILD_UNIVERSITY_AGES[CHILD_UNIVERSITY_AGES.length - 1];
@@ -1064,16 +1042,18 @@ function singleMonthlyLiving(age) {
 }
 
 // 結婚した世帯の生活費（1か月・住居費をのぞく）：世帯の年収（今の水準）で決める
-// 家計調査 2025 第2-4表（年間収入五分位）の5つの階級の「平均の年収 → 消費支出 − 住居 − 教育関係費 − 子どもの生活の分」を線でつなぐ
-// 子どもの生活の分 ＝ 18歳未満人員 × 0〜17歳の平均（月）。これで「子どもなし」の夫婦のもとにして、実際の子どもの分を足す（仮）
+// 家計調査 2025 第2-4表（年間収入五分位）の5つの階級の「平均の年収 → 消費支出 − 住居 − 教育関係費」を線でつなぐ
+// 人数では変えない（ゲームの決めごと・仮）：同じ調査の世帯人員別では、人数が多い世帯ほど収入も多く、
+//   手取りのうち使う割合は 2〜5人で 61〜63% とほぼ同じ（第3-1表。同じ収入どうしのくらべではない）。教育費（幼稚園〜大学）は別に足す
+// 子どもの生活の分（国立成育医療研究センター 2024）は足さない（2026-12-07 ユーザー：案A。足すと 片働き・子2・家 の60歳の貯金が
+//   −617万 → −3,935万になり、現実の純資産と大きくずれたため。同じ収入で子どもの数がちがう世帯の差のデータが見つかったら見なおす：todo）
 // 教育関係費（給食・制服・大学生への仕送りもふくむ）を引くのは、子どもの教育費（幼稚園〜大学）を childCostForAge で別に足すから
 // 大学生の子への仕送りは、ゲームでは数えていない（仮）。習い事の月謝は少し二重（仮）
 // 一番下の階級より下・一番上の階級より上は、端の値のまま（仮）
 function familyMonthlyByIncome(householdGrossToday) {
   const t = DATA.consumptionByIncome.workers2025;
-  const childMonthly = averageChildLiving() / 12;
   const points = t.income.map(function (inc, i) {
-    return { x: inc, y: t.spending[i] - t.housing[i] - t.educationRelated[i] - t.under18[i] * childMonthly };
+    return { x: inc, y: t.spending[i] - t.housing[i] - t.educationRelated[i] };
   });
   if (householdGrossToday <= points[0].x) {
     return points[0].y;
@@ -1141,9 +1121,7 @@ function livingCostYearly(character, age, yearsPassed, householdGross) {
 
   // 1年ぶん（× 12）にして、物価の上がりぶんをかける
   // 住居費をのぞいた生活費だけ、給料と同じ倍率（経済シナリオ）で上げる
-  // 子どもの生活の分（結婚した世帯だけ。食費などなので、給料と同じ倍率で上げる）
-  const kidsLiving = isMarried(character, age) ? childrenLivingYearly(character, age) : 0;
-  const base = Math.round(((monthly - housingInside) * 12 + kidsLiving) * factor * growth);
+  const base = Math.round((monthly - housingInside) * 12 * factor * growth);
   const regional = Math.round(rentMonthly * 12 * factor);
   const children = Math.round(childrenYearly(character, age).cost * factor);
   return { base: base, regional: regional, children: children, size: size, growth: growth, total: base + regional + children };
@@ -1252,7 +1230,7 @@ function eventCostsYearly(character, age) {
   let downPayment = 0;
 
   if (life.marriageAge === age) {
-    wedding = DATA.marriage.totalCost.value;
+    wedding = weddingCostAfterAid();
   }
   if (isBirthYear(character, age)) {
     // 出産費用 − 出産育児一時金（東京都だけ東京のデータ、ほかは全国平均）
@@ -1593,6 +1571,94 @@ function savingsBreakdown(rows) {
     fromAge: first.age,
     toAge: last.age,
   };
+}
+
+
+// ---------- 60歳の貯金：人生全体のまとまり と、大きく動いた年（2026-12-07・CLAUDE.md 1-2章） ----------
+// 出ていったお金を、見てわかるまとまりに分ける。合計は「はじめの貯金 ＋ 手取り − まとまりの合計 ＝ 最後の貯金」
+// usual：ふだんの出費（灰色で見せるだけ。原因の印はつけない）。ほかは「ふだんの年とちがう出費」（2026-12-07 ユーザー：B）
+const SAVINGS_GROUPS = [
+  { key: "living", icon: "🛒", label: "ふだんの生活費", usual: true,
+    read: function (r) { return (r.livingBase || 0) + (r.livingIncomeExtra || 0) + (r.livingLayoffExtra || 0); } },
+  { key: "rent", icon: "🏢", label: "家賃", usual: true, read: function (r) { return r.livingRegional || 0; } },
+  { key: "kids", icon: "👶", label: "子ども（教育・出産）",
+    read: function (r) { return (r.livingChildren || 0) + (r.birthCost || 0); } },
+  { key: "house", icon: "🏠", label: "家（頭金・ローン）", read: function (r) { return (r.downPayment || 0) + (r.mortgage || 0); } },
+  { key: "wedding", icon: "💍", label: "結婚費用", read: function (r) { return r.wedding || 0; } },
+  { key: "scholarship", icon: "🎓", label: "奨学金の返済", read: function (r) { return r.scholarshipRepayment || 0; } },
+  { key: "care", icon: "🧓", label: "介護（仮）", read: function (r) { return r.careCost || 0; } },
+];
+
+// rows：社会人の家計簿（働きはじめから）
+// 返す値：{ start, takeHome, groups: [{ key, icon, label, usual, amount }]（0円はのぞく）, causes（ふだんとちがう出費・大きい順）, end, fromAge, toAge }
+function savingsGroups(rows) {
+  const groups = SAVINGS_GROUPS.map(function (g) {
+    let amount = 0;
+    for (const r of rows) {
+      amount += g.read(r);
+    }
+    return { key: g.key, icon: g.icon, label: g.label, usual: !!g.usual, amount: amount };
+  }).filter(function (g) { return Math.round(g.amount) !== 0; });
+  const causes = groups.filter(function (g) { return !g.usual; }).sort(function (a, b) { return b.amount - a.amount; });
+  return {
+    start: rows[0].savings - rows[0].change,
+    takeHome: sumRows(rows, "takeHome"),
+    groups: groups,
+    causes: causes,
+    end: rows[rows.length - 1].savings,
+    fromAge: rows[0].age,
+    toAge: rows[rows.length - 1].age,
+  };
+}
+
+// その年の1つのまとまりの額
+function groupAmount(key, row) {
+  return SAVINGS_GROUPS.find(function (g) { return g.key === key; }).read(row);
+}
+
+// 貯金の線グラフにつける印（大きく動いた年。最大 max こ・年齢の順）
+// 印にするのは、ふだんの年とちがう出来事だけ：結婚・家・子どもが生まれた・子どもの大学・子どもが独立・失業・介護
+// impact：その出来事で、その年の貯金の増減がどれだけ動いたか（並べる順番に使う）
+// 返す値：[{ age, icon, text, amount（円。毎年の額なら perYear: true）, perYear, impact }]
+function savingsMarkers(rows, character, max) {
+  const list = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const prev = i > 0 ? rows[i - 1] : null;
+    const kidsBefore = prev ? groupAmount("kids", prev) : 0;
+    if (r.wedding > 0) {
+      list.push({ age: r.age, icon: "💍", text: "結婚費用", amount: -r.wedding, perYear: false, impact: r.wedding });
+    }
+    if (r.downPayment > 0) {
+      list.push({ age: r.age, icon: "🏠", text: "家の頭金（このあとローン 毎年 " + manYenText(r.mortgage) + "）", amount: -r.downPayment, perYear: false, impact: r.downPayment + r.mortgage });
+    }
+    if (isBirthYear(character, r.age)) {
+      // 生まれた年の一時の出産費用（出産育児一時金を引いた分）。0歳の毎年の教育費は 0 なので、毎年の額は出さない
+      list.push({ age: r.age, icon: "👶", text: "子どもが生まれた（出産費用）", amount: -(r.birthCost || 0), perYear: false, impact: Math.abs(r.birthCost || 0) });
+    }
+    // 子どもの大学（入学の年に、その子の4年分の教育費。上の子の卒業と重なっても、その子の分だけ）
+    // shortcut: 物価の上がり分（DATA.inflation・今は 0%）をかけていない。0% でなくしたら、行の livingChildren から数える
+    if (lifeOf(character).childBirthAges.some(function (b) { return r.age - b === CHILD_UNIVERSITY_AGES[0]; })) {
+      const uni = CHILD_UNIVERSITY_AGES.reduce(function (t, k) { return t + childCostForAge(character, k); }, 0);
+      list.push({ age: r.age, icon: "🎓", text: "子どもの大学（4年分）", amount: -uni, perYear: false, impact: uni });
+    }
+    // 子どもが全員独立：いちばん下の子が大学を出た次の年（教育費がまだ 0 の小さい子の年をまちがえないよう、年齢で決める）
+    const births = lifeOf(character).childBirthAges;
+    const lastUni = CHILD_UNIVERSITY_AGES[CHILD_UNIVERSITY_AGES.length - 1];
+    if (prev && kidsBefore > 0 && births.length > 0 && Math.max.apply(null, births) + lastUni + 1 === r.age) {
+      list.push({ age: r.age, icon: "🌱", text: "子どもが独立", amount: kidsBefore, perYear: true, impact: kidsBefore });
+    }
+    if (layoffEvents(character).some(function (e) { return e.age === r.age; })) {
+      const d = prev ? r.change - prev.change : r.change;
+      list.push({ age: r.age, icon: "📉", text: "仕事を失った", amount: d, perYear: false, impact: Math.abs(d) });
+    }
+    if (r.careCost > 0 && !(prev && prev.careCost > 0)) {
+      list.push({ age: r.age, icon: "🧓", text: "家族の介護", amount: -r.careCost, perYear: true, impact: r.careCost });
+    }
+  }
+  return list.filter(function (m) { return Math.round(m.amount / 10000) !== 0; })
+    .sort(function (a, b) { return b.impact - a.impact; }).slice(0, max || 5)
+    .sort(function (a, b) { return a.age - b.age; });
 }
 
 
@@ -3089,6 +3155,64 @@ function expectedLifetimeGross(character, chances) {
     total += chances[key] * lifetimeGrossFor(character, key);
   }
   return total;
+}
+
+// 1年のまとめの「因果の1行」（2026-12-07・CLAUDE.md 1-2章）
+// 今年の選択を1つずつ「いちばん少ない選択肢（しない・最低限）」にもどしたら、見込みがどう変わるか
+// 見込みは、画面の上の順位と同じ（今年とこのあとの年は今の配分・previewJobHunting）。運は入れない
+// 返す値：[{ icon, label, what（選んだもの）, scoreDiff, fromCenter, toCenter, lifetimeDiff（60歳までの年収の差・円） }]
+//   年収の差が大きい順。1万円未満の差はのぞく
+function yearChoiceEffects(character, age, points) {
+  const now = previewJobHunting(character, age, points);
+  const nowLifetime = expectedLifetimeFor(character, now);
+  const grade = age - UNIVERSITY_START_AGE + 1;
+  const out = [];
+  function add(icon, label, what, c, pts) {
+    if (!pts) {
+      return;   // 時間をうつせない（shiftTime が null）ときは出さない
+    }
+    const p = previewJobHunting(c, age, pts);
+    const diff = nowLifetime - expectedLifetimeFor(c, p);
+    if (Math.abs(diff) < 10000) {
+      return;
+    }
+    out.push({ icon: icon, label: label, what: what, scoreDiff: now.score - p.score,
+      fromCenter: p.outlook ? p.outlook.center : null, toCenter: now.outlook ? now.outlook.center : null, lifetimeDiff: diff });
+  }
+  // カード（生活のカードは年収に効かないので出さない）と、3〜4年生の就活の準備
+  const cards = universityHand(character, age).map(studentCard);
+  if (age >= PREP_FROM_AGE) {
+    cards.push(studentCard("prep"));
+  }
+  for (const card of cards) {
+    if (card.type === "life") {
+      continue;
+    }
+    const options = card.options.filter(function (o) { return !o.grades || o.grades.indexOf(grade) >= 0; });
+    const chosen = points[card.timeKey] || 0;
+    if (chosen === options[0].points) {
+      continue;
+    }
+    add(card.icon, card.label, optionLabelFor(card, chosen), character, shiftTime(points, card.timeKey, options[0].points));
+  }
+  // 大学のイベント（サークル・インターン）：「何も選ばなかった」のと同じ選択（baseline）とくらべる
+  for (const def of GAME_EVENTS) {
+    if (def.phase !== "university" || def.ages.indexOf(age) < 0) {
+      continue;
+    }
+    const chosen = eventChoice(character, def.id, age);
+    if (!chosen || chosen === def.baseline) {
+      continue;
+    }
+    const c = copyCharacter(character);
+    setEventChoice(c, def.id, age, def.baseline);
+    const label = def.id === "club" ? "サークル・部活" : "インターン";
+    const what = (def.card(character, age).choices.find(function (x) { return x.value === chosen; }) || {}).label || chosen;
+    // サークルに入らなかったら、幹部の時間は使えないので遊びにもどす（endingWhatIfs と同じ）
+    const pts = def.id === "club" && def.baseline === "skip" ? shiftTime(points, "clubLead", 0) || points : points;
+    add(def.id === "club" ? "🎾" : "💼", label, what, c, pts);
+  }
+  return out.sort(function (a, b) { return b.lifetimeDiff - a.lifetimeDiff; });
 }
 
 // 「できること」のメッセージを作る関数
@@ -5213,6 +5337,13 @@ function partnerLifetimeTakeHome(character, fromAge) {
   return Math.round(total);
 }
 
+// 結婚費用のうち、自分の世帯が払う分（総額 − 親・親族の援助の平均）（2026-12-07 ユーザー：案C・仮）
+// 援助の平均 ＝ 援助があった割合（全体）× 援助額の平均（援助があった人のうち金額を答えた人）＝ 全員の平均の目安（分母がちがうので仮）
+function weddingCostAfterAid() {
+  const aid = DATA.marriage.parentAid;
+  return Math.round(DATA.marriage.totalCost.value - aid.share.value * aid.amount.value);
+}
+
 // 結婚のイベントのメッセージ
 // savings：今（この年の初め）の貯金
 function marriageEventMessages(character, age, savings) {
@@ -5227,9 +5358,11 @@ function marriageEventMessages(character, age, savings) {
     icon: "📊",
     short: "初婚の平均年齢 男性" + ageText(marriageAge.male) + "・女性" + ageText(marriageAge.female) + "。結婚費用は平均 " + manYenText(cost.value),
     text: "初めて結婚する人の平均年齢は、男性 " + ageText(marriageAge.male) + "、女性 " + ageText(marriageAge.female) + "（" + marriageAge.year + "年）。" +
-      "結婚費用（婚約〜新婚旅行）は、平均 " + manYenText(cost.value) + "。",
-    source: marriageAge.source + "／" + cost.source,
-    kari: false,
+      "結婚費用（婚約〜新婚旅行）は、平均 " + manYenText(cost.value) + "。式を挙げた人の " + percentText(DATA.marriage.parentAid.share.value) +
+      " が親・親族から援助を受け、式に使った援助は平均 " + manYenText(DATA.marriage.parentAid.amount.value) + "（援助があった人の平均）。" +
+      "ゲームでは、援助の平均を引いた 約 " + manYenText(weddingCostAfterAid()) + " を自分たちで払う（仮）。",
+    source: marriageAge.source + "／" + cost.source + "／" + DATA.marriage.parentAid.share.source + "／" + DATA.marriage.parentAid.amount.source,
+    kari: true,
     tone: "info",
   });
 
@@ -5249,8 +5382,9 @@ function marriageEventMessages(character, age, savings) {
   }
 
   // あなたの場合：今の貯金で、結婚費用をはらえるか
-  const after = savings - cost.value;
-  let youText = "今の貯金は " + savingsText(savings) + "。平均の結婚費用をはらうと、" +
+  // 自分たちで払う分（総額 − 援助の平均・仮）でくらべる。ゲームの家計簿と同じ額
+  const after = savings - weddingCostAfterAid();
+  let youText = "今の貯金は " + savingsText(savings) + "。結婚費用（援助の平均を引いた 約 " + manYenText(weddingCostAfterAid()) + "）をはらうと、" +
     (after >= 0 ? "のこりは " + yenText(after) + "。" : yenText(-after) + " 足りない。");
   if (repayLeft > 0) {
     youText += "奨学金の返済は、まだ " + yenText(repayLeft) + " のこっている。";
@@ -5260,8 +5394,8 @@ function marriageEventMessages(character, age, savings) {
     icon: "👛",
     short: "今の貯金 " + savingsText(savings) + "。結婚費用をはらうと " + (after >= 0 ? "のこり " + manYenText(after) : manYenText(-after) + " 足りない"),
     text: youText,
-    source: cost.source,
-    kari: false,
+    source: cost.source + "／" + DATA.marriage.parentAid.amount.source,
+    kari: true,
     tone: after >= 0 ? "good" : "bad",
   });
 
@@ -5292,7 +5426,7 @@ function marriageEventMessages(character, age, savings) {
 // ---------- 👶 子どものメッセージ（現実 → あなたの場合 → できること） ----------
 
 // 子どもが1人ふえると、大学を出るまでにかかる教育費（幼稚園〜大学）の合計
-// 生活の分（食費・衣類など）は oneChildLivingTotal。収入が多い世帯では、生活費の下限に吸収されることがある
+// 生活の分（食費・衣類など）は、ゲームでは足さない（案A）。oneChildLivingTotal はメッセージの参考だけ
 function oneChildExtraCost(character) {
   const lastAge = CHILD_UNIVERSITY_AGES[CHILD_UNIVERSITY_AGES.length - 1];
   let education = 0;
@@ -5359,12 +5493,11 @@ function childEventMessages(character, age, savings) {
   const motherGross = motherNormalGross(character, age);
   const who = motherIs(character) === "self" ? "あなた" : "相手";
   const bySize = DATA.consumptionByIncome.bySizeWorkersUnder60;
-  let youText = "家族が " + size + "人 → " + (size + 1) + "人。この子が大学を出る " + (lastAge + 1) + "歳までに、" +
-    "生活の分（食費・衣類など）約 " + manYenText(oneChildLivingTotal()) + "（仮）と、教育費（幼稚園〜高校は" +
+  let youText = "家族が " + size + "人 → " + (size + 1) + "人。この子が大学を出る " + (lastAge + 1) + "歳までに、教育費（幼稚園〜高校は" +
     (lifeOf(character).school === "private" ? "私立" : "公立") + "・大学）約 " + manYenText(total) + "。" +
-    "ゲームでは、収入が多い世帯の生活の分は、ふだんの生活費の中におさまることがある（仮。" +
-    "現実：手取りのうち使う割合は 2〜5人で " + percentText(Math.min.apply(null, bySize.propensity)) + "〜" +
-    percentText(Math.max.apply(null, bySize.propensity)) + " とほぼ同じ）。";
+    "食費・衣類などの生活の分（子育て費の調査では 約 " + manYenText(oneChildLivingTotal()) + "・仮）は、ゲームでは足さない" +
+    "（現実：手取りのうち使う割合は 2〜5人で " + percentText(Math.min.apply(null, bySize.propensity)) + "〜" +
+    percentText(Math.max.apply(null, bySize.propensity)) + " とほぼ同じ。家族がふえても、同じ収入の中でやりくりしている家が多いと考える・仮）。";
   if (motherGross > 0) {
     youText += "生まれる年は" + who + "が1年育休をとり、給料 " + manYenText(motherGross) +
       " のかわりに、育児休業給付 約 " + manYenText(parentalLeaveBenefit(motherGross)) + "（税金はかからない）。";
@@ -5373,7 +5506,7 @@ function childEventMessages(character, age, savings) {
   messages.push({
     kind: "you",
     icon: "👶",
-    short: "この子に " + (lastAge + 1) + "歳までに 生活の分 約 " + manYenText(oneChildLivingTotal()) + "・教育費 約 " + manYenText(total),
+    short: "この子に " + (lastAge + 1) + "歳までに 教育費 約 " + manYenText(total),
     text: youText,
     source: DATA.childRearing.livingByAge.source + "／" + bySize.source + "／" +
       DATA.education.kindergartenToHighSchool.allPublic.source + "／" + DATA.education.university.perYear.source + "／" + DATA.lifeEvents.parentalLeave.source,
@@ -6203,15 +6336,21 @@ function optionLabelFor(card, value) {
 function endingWhatIfs(character) {
   const base = whatIfBase(character);
   const baseLifetime = whatIfLifetime(base);
+  // 因果の1行（点 → 位置 → 年収）に使う、元の人生の行動の点と位置
+  const baseScore = jobHuntingScore(base).score;
+  const baseOutlook = positionOutlook(base);
   const all = [];
 
   // 1つ変えたコピーで計算して、候補に足す
   // key：何を変えたか（時間の名前 study・jobHunt…、またはイベントの id）。「今日からできること」で使う
+  // scoreDiff・fromCenter・toCenter：元の人生 → 変えた人生 の行動の点の差と、年収の位置（因果の1行に使う）
   function tryOne(type, key, age, what, from, to, points, change) {
     const c = copyCharacter(base);
     change(c);
+    const outlook = positionOutlook(c);
     all.push({ type: type, key: key, age: age, grade: age - UNIVERSITY_START_AGE + 1, what: what, from: from, to: to,
-      diff: whatIfLifetime(c) - baseLifetime, points: points });
+      diff: whatIfLifetime(c) - baseLifetime, points: points, scoreDiff: jobHuntingScore(c).score - baseScore,
+      fromCenter: baseOutlook ? baseOutlook.center : null, toCenter: outlook ? outlook.center : null });
   }
 
   // その年の配分を1か所だけ変える候補

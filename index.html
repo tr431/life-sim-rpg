@@ -75,13 +75,6 @@
     <section class="screen" id="screen-mode" hidden>
       <h2>モードを選ぼう</h2>
 
-      <!-- 経済シナリオ：選択肢は main.js で DATA から作る -->
-      <fieldset class="mode-card scenario-box">
-        <legend>これからの日本の経済</legend>
-        <div id="scenario-options"></div>
-        <small class="hint">お金はすべて「今のお金の価値」で表示します（物価の上がり分は入れません）。</small>
-      </fieldset>
-
       <div class="mode-card">
         <h3>自分モード</h3>
         <p>あなたの本当のデータで遊ぶ。分からないところは空欄でOK（日本の平均を使います）。</p>
@@ -93,6 +86,16 @@
         <p>生まれや家庭がランダムに決まった、別の人の人生を遊ぶ。</p>
         <button id="btn-mode-random">ランダムキャラで遊ぶ</button>
       </div>
+
+      <!-- 経済シナリオ：はじめはランダム。変えたい人だけ「くわしく」で選ぶ（1画面1〜2メッセージ）。選択肢は main.js で DATA から作る -->
+      <details class="more scenario-more">
+        <summary>くわしく：これからの日本の経済（はじめはランダム）</summary>
+        <fieldset class="mode-card scenario-box">
+          <legend>これからの日本の経済</legend>
+          <div id="scenario-options"></div>
+          <small class="hint">お金はすべて「今のお金の価値」で表示します（物価の上がり分は入れません）。</small>
+        </fieldset>
+      </details>
 
       <button id="btn-mode-back" class="secondary">もどる</button>
     </section>
@@ -114,34 +117,16 @@
       </div>
 
       <div class="field">
-        <label for="sex">性別</label>
+        <label for="sex">性別（答えなくてもよい）</label>
         <!-- 選択肢は main.js で入れる -->
         <select id="sex"></select>
         <small class="hint" id="hint-sex"></small>
       </div>
 
       <div class="field">
-        <label for="region">住んでいる地域</label>
-        <select id="region"></select>
-        <small class="hint" id="hint-region"></small>
-      </div>
-
-      <div class="field">
-        <label for="highSchool">高校</label>
-        <select id="highSchool"></select>
-        <small class="hint" id="hint-highSchool"></small>
-      </div>
-
-      <div class="field">
         <label for="university">大学（行く予定もふくむ）</label>
         <select id="university"></select>
         <small class="hint" id="hint-university"></small>
-      </div>
-
-      <div class="field" id="field-largeCompanyShare">
-        <label for="largeCompanyShare">あなたの大学の就職先：従業員1,000人以上の割合（%）</label>
-        <input type="number" id="largeCompanyShare" min="0" max="100" step="0.1" placeholder="例：66.9">
-        <small class="hint" id="hint-largeCompanyShare"></small>
       </div>
 
       <div class="field">
@@ -156,45 +141,60 @@
         <small class="hint" id="hint-scholarshipTotal"></small>
       </div>
 
-      <div class="field">
-        <label for="savings">今の貯金（円）</label>
-        <input type="number" id="savings" min="0" step="10000" placeholder="例：300000">
-        <small class="hint" id="hint-savings"></small>
-      </div>
+      <!-- のこりの項目は「くわしく」にしまう（1画面1〜2メッセージ・CLAUDE.md 1-2章）。大学生の時間の使い方は、あとの「ここまでの大学生活」で聞く -->
+      <details class="more form-more">
+        <summary>くわしく：もっと正確に（地域・高校・貯金・バイトなど）</summary>
 
-      <div class="field">
-        <label for="partTimeMonthly">バイト収入（1か月・円）</label>
-        <input type="number" id="partTimeMonthly" min="0" step="1000" placeholder="例：50000">
-        <small class="hint" id="hint-partTimeMonthly"></small>
-      </div>
+        <div class="field">
+          <label for="region">住んでいる地域</label>
+          <select id="region"></select>
+          <small class="hint" id="hint-region"></small>
+        </div>
 
-      <div class="field">
-        <label for="monthlySaving">毎月の貯金（1か月・円）</label>
-        <input type="number" id="monthlySaving" min="0" step="1000" placeholder="例：20000">
-        <small class="hint" id="hint-monthlySaving"></small>
-      </div>
+        <div class="field">
+          <label for="highSchool">高校</label>
+          <select id="highSchool"></select>
+          <small class="hint" id="hint-highSchool"></small>
+        </div>
 
-      <!-- 仕送りと生活費は、一人暮らしの人だけ表示する -->
-      <div class="field" id="field-allowance">
-        <label for="allowance">仕送り（1か月・円）</label>
-        <input type="number" id="allowance" min="0" step="1000" placeholder="もらっていない人は 0">
-        <small class="hint" id="hint-allowance"></small>
-      </div>
+        <div class="field" id="field-largeCompanyShare">
+          <label for="largeCompanyShare">あなたの大学の就職先：従業員1,000人以上の割合（%）</label>
+          <input type="number" id="largeCompanyShare" min="0" max="100" step="0.1" placeholder="例：66.9">
+          <small class="hint" id="hint-largeCompanyShare"></small>
+        </div>
 
-      <div class="field" id="field-livingCost">
-        <label for="livingCost">生活費（1か月・円）</label>
-        <input type="number" id="livingCost" min="0" step="1000" placeholder="例：130000">
-        <small class="hint" id="hint-livingCost"></small>
-      </div>
+        <div class="field">
+          <label for="savings">今の貯金（円）</label>
+          <input type="number" id="savings" min="0" step="10000" placeholder="例：300000">
+          <small class="hint" id="hint-savings"></small>
+        </div>
 
-      <!-- 時間の使い方（大学に行く人だけ表示する） -->
-      <fieldset class="field" id="time-section">
-        <legend>大学生の時間の使い方（合計10ポイント）</legend>
-        <!-- 5つの入力欄は main.js で作る -->
-        <div id="time-inputs" class="time-inputs"></div>
-        <p class="time-total">合計 <span id="time-total">0</span> / 10</p>
-        <small class="hint" id="hint-time"></small>
-      </fieldset>
+        <div class="field">
+          <label for="partTimeMonthly">バイト収入（1か月・円）</label>
+          <input type="number" id="partTimeMonthly" min="0" step="1000" placeholder="例：50000">
+          <small class="hint" id="hint-partTimeMonthly"></small>
+        </div>
+
+        <div class="field">
+          <label for="monthlySaving">毎月の貯金（1か月・円）</label>
+          <input type="number" id="monthlySaving" min="0" step="1000" placeholder="例：20000">
+          <small class="hint" id="hint-monthlySaving"></small>
+        </div>
+
+        <!-- 仕送りと生活費は、一人暮らしの人だけ表示する -->
+        <div class="field" id="field-allowance">
+          <label for="allowance">仕送り（1か月・円）</label>
+          <input type="number" id="allowance" min="0" step="1000" placeholder="もらっていない人は 0">
+          <small class="hint" id="hint-allowance"></small>
+        </div>
+
+        <div class="field" id="field-livingCost">
+          <label for="livingCost">生活費（1か月・円）</label>
+          <input type="number" id="livingCost" min="0" step="1000" placeholder="例：130000">
+          <small class="hint" id="hint-livingCost"></small>
+        </div>
+
+      </details>
 
       <div class="buttons">
         <button id="btn-form-next">確認へ</button>
@@ -335,15 +335,16 @@
         <button id="btn-time-back" class="link">← カードにもどる</button>
       </div>
 
-      <!-- 決定したあとに出る：1年のまとめ（順位・貯金・疲れ）。家計簿と現実は「くわしく」に -->
+      <!-- 決定したあとに出る：1年のまとめ。主役は「この1年で効いたこと」（因果の1行・CLAUDE.md 1-2章）。できること・家計簿・現実は「くわしく」に -->
       <div id="uni-result" hidden>
         <div class="card">
+          <div id="uni-causes"></div>
           <div class="year-tiles" id="uni-tiles"></div>
           <div id="uni-loan-line"></div>
-          <div id="uni-year-tip"></div>
         </div>
         <details class="card more-card">
-          <summary>くわしく（家計簿・現実・武器）</summary>
+          <summary>くわしく（できること・家計簿・現実・武器）</summary>
+          <div id="uni-year-tip"></div>
           <div id="uni-budget" class="money-list"></div>
           <div id="uni-messages" class="msg-list"></div>
         </details>
@@ -377,6 +378,8 @@
         <div class="card result-card">
           <p class="big-number small" id="job-result-name"></p>
           <p class="outlook-sub" id="job-result-rank"></p>
+          <!-- 因果の1行：行動の点 → 見込み → 運で結果 → 60歳までの年収（CLAUDE.md 1-2章） -->
+          <div id="job-cause"></div>
           <div id="job-hundred"></div>
           <div id="job-compare"></div>
         </div>
@@ -448,24 +451,9 @@
         <div class="buttons" id="event-choices"></div>
       </div>
 
+      <!-- 社会人のおわり：グラフ（上）と原因3行だけ。くわしい表は 60歳② の「くわしく」へ（2026-12-07 ユーザー） -->
       <div id="work-done" hidden>
-        <div class="card">
-          <table class="kv"><tbody id="work-stats"></tbody></table>
-        </div>
-        <!-- 経済シナリオのメッセージ（現実 → あなたの場合 → できること） -->
-        <div class="msg-list" id="work-messages"></div>
-        <details class="card">
-          <summary>1年ごとの表を見る</summary>
-          <p class="table-note">金額は、国全体の給料アップ分（経済の伸び）をふくむ</p>
-          <!-- スマホでは「年齢・給料・手取り・貯金」だけ。ボタンで、ほかの列も見せる（.compact をはずす） -->
-          <button type="button" id="btn-work-columns" class="secondary">ほかの列も見る（相手の給料・生活費・返済など）</button>
-          <div class="table-wrap">
-            <table class="year-table compact" id="work-year-table">
-              <thead><tr><th>年齢</th><th>給料（税金前）</th><th class="col-extra">相手の給料</th><th>世帯の手取り</th><th class="col-extra">生活費</th><th class="col-extra">返済</th><th class="col-extra">結婚・出産・頭金</th><th class="col-extra">増減</th><th>貯金</th></tr></thead>
-              <tbody id="work-table"></tbody>
-            </table>
-          </div>
-        </details>
+        <div class="card" id="work-causes"></div>
         <div class="buttons">
           <button id="btn-work-next">60歳へ</button>
         </div>
@@ -522,16 +510,41 @@
         <div class="card result-card">
           <p class="result-label">60歳の貯金</p>
           <p class="big-number" id="end-savings"></p>
-          <!-- 貯金がマイナスのとき：おもな原因と、④ へのボタン -->
+          <!-- 貯金がマイナスのとき：おもな原因（ふだんの年とちがう出費）と、④ へのボタン -->
           <p class="minus-cause" id="end-minus-cause" hidden></p>
-          <div class="savings-bars wide-bars" id="end-bars"></div>
-          <p class="preview-label">いちばん出ていったお金（3つ）</p>
-          <div id="end-top-out"></div>
+          <!-- 22〜60歳の貯金の線グラフ。大きく動いた年に印（engine.js の savingsMarkers） -->
+          <div id="end-line"></div>
+          <ol class="marker-list" id="end-markers"></ol>
         </div>
-        <div class="card" id="end-worst-card" hidden>
-          <h3 id="end-worst-title"></h3>
-          <div id="end-worst"></div>
+        <!-- 人生全体の帯：はじめの貯金 ＋ 手取り − 出たお金 ＝ 60歳の貯金（engine.js の savingsGroups） -->
+        <div class="card">
+          <h3 id="end-band-title">お金の出入り（人生全体）</h3>
+          <div id="end-band" class="money-box"></div>
         </div>
+        <details class="card">
+          <summary>くわしく：いちばん貯金がへった年・1年ごとの表・合計</summary>
+          <div id="end-worst-card" hidden>
+            <h3 id="end-worst-title"></h3>
+            <div id="end-worst"></div>
+          </div>
+          <div class="card">
+            <table class="kv"><tbody id="work-stats"></tbody></table>
+          </div>
+          <!-- 経済シナリオのメッセージ（現実 → あなたの場合 → できること） -->
+          <div class="msg-list" id="work-messages"></div>
+          <details class="card">
+            <summary>1年ごとの表を見る</summary>
+            <p class="table-note">金額は、国全体の給料アップ分（経済の伸び）をふくむ</p>
+            <!-- スマホでは「年齢・給料・手取り・貯金」だけ。ボタンで、ほかの列も見せる（.compact をはずす） -->
+            <button type="button" id="btn-work-columns" class="secondary">ほかの列も見る（相手の給料・生活費・返済など）</button>
+            <div class="table-wrap">
+              <table class="year-table compact" id="work-year-table">
+                <thead><tr><th>年齢</th><th>給料（税金前）</th><th class="col-extra">相手の給料</th><th>世帯の手取り</th><th class="col-extra">生活費</th><th class="col-extra">返済</th><th class="col-extra">結婚・出産・頭金</th><th class="col-extra">増減</th><th>貯金</th></tr></thead>
+                <tbody id="work-table"></tbody>
+              </table>
+            </div>
+          </details>
+        </details>
         <!-- 貯金の内訳：入ったお金と出たお金（main.js の renderBreakdown） -->
         <details class="card">
           <summary id="breakdown-title">貯金の内訳</summary>
