@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <!-- 文字化けしないように文字コードを指定 -->
+  <meta charset="UTF-8">
+  <!-- スマホでも見やすくするための設定 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>人生シミュレーションゲーム</title>
+  <!-- 見た目（デザイン）のファイルを読みこむ -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- SVG の絵（アイコンと100人の人形）：1か所に書いて、main.js が <use href="#i-◯◯"> で使いまわす
+       ※ 外のファイル（assets/icons.svg）にすると、file:// で開いたときに Chrome が読まないので、ここに書く
+       そろえるルール（tasks/plan-illustrations.md 2-A）：24×24・線 2px・はしと角は丸く・べた塗り1色（うすい青）＋線・顔は描かない・文字なし -->
+  <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- 奨学金（借りたお金）のしまもよう：帯の図で使う -->
+      <pattern id="p-loan" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#c62828"/><rect width="3" height="6" fill="#f2b8b8"/></pattern>
+      <!-- 100人のますの人形（頭の丸 ＋ 肩の半円）。色は CSS の color で変える -->
+      <symbol id="i-person" viewBox="0 0 20 20"><circle cx="10" cy="6" r="4.2" fill="currentColor"/><path d="M2.5 19.5a7.5 7.5 0 0 1 15 0z" fill="currentColor"/></symbol>
+      <!-- 授業：開いた本 -->
+      <symbol id="i-class" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z" fill="#dbe7f6"/><path d="M12 6.5v13"/></g></symbol>
+      <!-- ゼミ・卒論：書きかけの論文とペン -->
+      <symbol id="i-seminar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="12" height="18" rx="2" fill="#dbe7f6"/><path d="M7 8h6M7 12h6M7 16h3"/><path d="M14 19l6-6 1.5 1.5-6 6H14z" fill="#fff"/></g></symbol>
+      <!-- 簿記：電卓 -->
+      <symbol id="i-boki" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2" fill="#dbe7f6"/><rect x="8" y="6" width="8" height="4" rx="1" fill="#fff"/><path d="M8.5 14h.01M12 14h.01M15.5 14h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/></g></symbol>
+      <!-- 基本情報：ノートパソコン -->
+      <symbol id="i-fe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="10" rx="1.5" fill="#dbe7f6"/><path d="M3 19h18"/><path d="M10.5 8.5 8.5 10l2 1.5M13.5 8.5l2 1.5-2 1.5"/></g></symbol>
+      <!-- TOEIC：地球 -->
+      <symbol id="i-toeic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="#dbe7f6"/><path d="M3 12h18M12 3c3.5 3 3.5 15 0 18M12 3c-3.5 3-3.5 15 0 18"/></g></symbol>
+      <!-- 長期インターン：会社のビル -->
+      <symbol id="i-intern" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="1.5" fill="#dbe7f6"/><path d="M9.5 7h1M13.5 7h1M9.5 11h1M13.5 11h1M9.5 15h1M13.5 15h1M11 21v-3h2v3"/></g></symbol>
+      <!-- サークル・部活：ボール -->
+      <symbol id="i-club" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" fill="#dbe7f6"/><path d="M5.5 7.5c3.5 1.5 5.5 5.5 4.5 12M18.5 16.5c-3.5-1.5-5.5-5.5-4.5-12"/></g></symbol>
+      <!-- バイト：かばん -->
+      <symbol id="i-work" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7.5" width="17" height="12" rx="2" fill="#dbe7f6"/><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/></g></symbol>
+      <!-- 就活の準備：チェックのついたクリップボード -->
+      <symbol id="i-prep" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16.5" rx="2" fill="#dbe7f6"/><rect x="9" y="3" width="6" height="3" rx="1" fill="#fff"/><path d="M8.5 13l2.5 2.5 4.5-5"/></g></symbol>
+      <!-- 休み：月 -->
+      <symbol id="i-rest" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" fill="#dbe7f6"/></g></symbol>
+      <!-- お金の管理：コインのつみかさね -->
+      <symbol id="i-money" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.5" rx="7" ry="3" fill="#dbe7f6"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></g></symbol>
+      <!-- 遊び：星 -->
+      <symbol id="i-play" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.8L12 16.4l-5.1 2.9 1.1-5.8-4.3-4 5.8-.7z" fill="#dbe7f6"/></g></symbol>
+    </defs>
+  </svg>
+  <main class="game">
+
+    <!-- 進み具合のバー（Part 2 の画面だけ。1年 → 2年 → 3年 → 4年 → 就活 → 社会人 → 60歳） -->
+    <ol class="progress-bar" id="progress-bar" aria-label="進み具合" hidden></ol>
+
+    <!-- ===================================================
+         画面1：タイトル
+         =================================================== -->
+    <section class="screen" id="screen-title">
+      <!-- 後で Higgsfield のタイトル画像をここに入れる予定（例：images/title.png） -->
+      <h1>人生シミュレーションゲーム</h1>
+      <p class="subtitle">― このままの人生、60歳でどうなる？ ―</p>
+
+      <div class="buttons">
+        <button id="btn-start">はじめる</button>
+        <!-- 保存データがあるときだけ表示する -->
+        <button id="btn-continue" class="secondary" hidden>前のキャラクターで続ける</button>
+        <button id="btn-delete" class="danger" hidden>データを消す</button>
+      </div>
+      <!-- データを消す前の確かめ（ダイアログではなく画面の中で聞く） -->
+      <p id="delete-ask" class="delete-ask" hidden>保存したキャラクターを消します。よろしいですか？
+        <button id="btn-delete-yes" class="danger">消す</button> <button id="btn-delete-no" class="secondary">やめる</button></p>
+    </section>
+
+    <!-- ===================================================
+         画面2：モード選択
+         =================================================== -->
+    <section class="screen" id="screen-mode" hidden>
+      <h2>モードを選ぼう</h2>
+
+      <!-- 経済シナリオ：選択肢は main.js で DATA から作る -->
+      <fieldset class="mode-card scenario-box">
+        <legend>これからの日本の経済</legend>
+        <div id="scenario-options"></div>
+        <small class="hint">お金はすべて「今のお金の価値」で表示します（物価の上がり分は入れません）。</small>
+      </fieldset>
+
+      <div class="mode-card">
+        <h3>自分モード</h3>
+        <p>あなたの本当のデータで遊ぶ。分からないところは空欄でOK（日本の平均を使います）。</p>
+        <button id="btn-mode-self">自分モードで遊ぶ</button>
+      </div>
+
+      <div class="mode-card">
+        <h3>ランダムキャラモード</h3>
+        <p>生まれや家庭がランダムに決まった、別の人の人生を遊ぶ。</p>
+        <button id="btn-mode-random">ランダムキャラで遊ぶ</button>
+      </div>
+
+      <button id="btn-mode-back" class="secondary">もどる</button>
+    </section>
+
+    <!-- ===================================================
+         画面3：キャラクター作成（自分モード）
+         =================================================== -->
+    <section class="screen" id="screen-form" hidden>
+      <h2>キャラクター作成</h2>
+      <p class="note">すべて任意です。空欄のところは、日本の平均（<span class="badge average">平均</span>）か、仮の値（<span class="badge kari">仮</span>）を使います。</p>
+
+      <!-- 入力エラーの表示場所 -->
+      <ul id="form-errors" class="errors" hidden></ul>
+
+      <div class="field">
+        <label for="currentAge">現在の年齢</label>
+        <input type="number" id="currentAge" min="0" max="59" placeholder="例：20">
+        <small class="hint" id="hint-currentAge"></small>
+      </div>
+
+      <div class="field">
+        <label for="sex">性別</label>
+        <!-- 選択肢は main.js で入れる -->
+        <select id="sex"></select>
+        <small class="hint" id="hint-sex"></small>
+      </div>
+
+      <div class="field">
+        <label for="region">住んでいる地域</label>
+        <select id="region"></select>
+        <small class="hint" id="hint-region"></small>
+      </div>
+
+      <div class="field">
+        <label for="highSchool">高校</label>
+        <select id="highSchool"></select>
+        <small class="hint" id="hint-highSchool"></small>
+      </div>
+
+      <div class="field">
+        <label for="university">大学（行く予定もふくむ）</label>
+        <select id="university"></select>
+        <small class="hint" id="hint-university"></small>
+      </div>
+
+      <div class="field" id="field-largeCompanyShare">
+        <label for="largeCompanyShare">あなたの大学の就職先：従業員1,000人以上の割合（%）</label>
+        <input type="number" id="largeCompanyShare" min="0" max="100" step="0.1" placeholder="例：66.9">
+        <small class="hint" id="hint-largeCompanyShare"></small>
+      </div>
+
+      <div class="field">
+        <label for="housing">住まい</label>
+        <select id="housing"></select>
+        <small class="hint" id="hint-housing"></small>
+      </div>
+
+      <div class="field">
+        <label for="scholarshipTotal">奨学金（借りる合計・円）</label>
+        <input type="number" id="scholarshipTotal" min="0" step="10000" placeholder="借りていない人は 0">
+        <small class="hint" id="hint-scholarshipTotal"></small>
+      </div>
+
+      <div class="field">
+        <label for="savings">今の貯金（円）</label>
+        <input type="number" id="savings" min="0" step="10000" placeholder="例：300000">
+        <small class="hint" id="hint-savings"></small>
+      </div>
+
+      <div class="field">
+        <label for="partTimeMonthly">バイト収入（1か月・円）</label>
+        <input type="number" id="partTimeMonthly" min="0" step="1000" placeholder="例：50000">
+        <small class="hint" id="hint-partTimeMonthly"></small>
+      </div>
+
+      <div class="field">
+        <label for="monthlySaving">毎月の貯金（1か月・円）</label>
+        <input type="number" id="monthlySaving" min="0" step="1000" placeholder="例：20000">
+        <small class="hint" id="hint-monthlySaving"></small>
+      </div>
+
+      <!-- 仕送りと生活費は、一人暮らしの人だけ表示する -->
+      <div class="field" id="field-allowance">
+        <label for="allowance">仕送り（1か月・円）</label>
+        <input type="number" id="allowance" min="0" step="1000" placeholder="もらっていない人は 0">
+        <small class="hint" id="hint-allowance"></small>
+      </div>
+
+      <div class="field" id="field-livingCost">
+        <label for="livingCost">生活費（1か月・円）</label>
+        <input type="number" id="livingCost" min="0" step="1000" placeholder="例：130000">
+        <small class="hint" id="hint-livingCost"></small>
+      </div>
+
+      <!-- 時間の使い方（大学に行く人だけ表示する） -->
+      <fieldset class="field" id="time-section">
+        <legend>大学生の時間の使い方（合計10ポイント）</legend>
+        <!-- 5つの入力欄は main.js で作る -->
+        <div id="time-inputs" class="time-inputs"></div>
+        <p class="time-total">合計 <span id="time-total">0</span> / 10</p>
+        <small class="hint" id="hint-time"></small>
+      </fieldset>
+
+      <div class="buttons">
+        <button id="btn-form-next">確認へ</button>
+        <button id="btn-form-back" class="secondary">もどる</button>
+      </div>
+    </section>
+
+    <!-- ===================================================
+         画面4：確認
+         =================================================== -->
+    <section class="screen" id="screen-confirm" hidden>
+      <h2 id="confirm-title">あなたのキャラクター</h2>
+      <!-- 後で Higgsfield のキャラクター画像をここに入れる予定 -->
+      <table class="confirm-table">
+        <tbody id="confirm-rows"></tbody>
+      </table>
+
+      <div class="buttons">
+        <button id="btn-confirm-ok">保存してスタート</button>
+        <button id="btn-confirm-back" class="secondary">作りなおす</button>
+      </div>
+    </section>
+
+    <!-- ===================================================
+         画面5：Part 1 振り返り（0歳 → 今の年齢）
+         =================================================== -->
+    <section class="screen" id="screen-review" hidden>
+      <p class="part-label">Part 1　振り返り</p>
+      <h2 id="review-title"></h2>
+      <!-- 後で Higgsfield の画像をここに入れる予定 -->
+      <div class="card">
+        <h3>あなたのために使われたお金</h3>
+        <ul id="review-costs" class="cost-list"></ul>
+        <p class="big-number" id="review-total"></p>
+      </div>
+      <div class="card">
+        <h3>いまのあなた</h3>
+        <table class="kv"><tbody id="review-now"></tbody></table>
+      </div>
+      <p id="review-next-note" class="note"></p>
+      <div class="buttons">
+        <button id="btn-review-next">Part 2　未来へ</button>
+      </div>
+    </section>
+
+    <!-- ===================================================
+         画面6：大学（1年ごと）
+         学生時代の画面は、何も開いていない状態でスマホ（412×800）1画面に収める（tasks/rough-student-screens.md）
+         =================================================== -->
+    <!-- 画面5b：2〜4年生の「ここまでの大学生活」（main.js の openPastInput）。入力中は点・順位を出さない -->
+    <section class="screen" id="screen-past" hidden>
+      <!-- 「Part 2 未来」のラベルの場所（今は出さない） -->
+      <h2 id="past-title"></h2>
+      <div class="card" id="past-form-card">
+        <div id="past-form"></div>
+        <div class="buttons">
+          <button id="btn-past-see">入力おわり → 今の位置を見る</button>
+          <!-- 1年生だけ：入力のあと、すぐ大学生活へ（点・順位は出さない。60歳で「このまま」とくらべる） -->
+          <button id="btn-past-first" hidden>大学生活をはじめる →</button>
+        </div>
+        <p class="past-changed" id="past-changed" hidden>入力を変えました。もう一度「今の位置を見る」を押してください。</p>
+      </div>
+      <!-- 結果を見るときは、入力のカードを閉じる -->
+      <div id="past-result" hidden>
+        <div class="card result-card">
+          <p class="big-number small" id="past-headline"></p>
+          <p class="past-grow" id="past-sub"></p>
+          <div id="past-hundred"></div>
+          <div id="past-tip"></div>
+        </div>
+        <details class="card more-card">
+          <summary>くわしく（武器・ほかの伸ばし方・たての線・出典）</summary>
+          <div id="past-detail"></div>
+        </details>
+        <div class="buttons">
+          <button id="btn-past-start"></button>
+          <button id="btn-past-edit" class="link">← 入力をなおす</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-university" hidden>
+      <!-- 「Part 2 未来」のラベルの場所（今は出さない） -->
+      <!-- いつも上に見える1行：学年・1年の中の段・同じ大学の100人の中の順位・のこりの時間 -->
+      <div class="uni-status" id="uni-status">
+        <h2 class="uni-line"><span id="uni-title"></span><span id="uni-steps"></span><span id="uni-rank"></span><span class="points-left" id="points-left"></span></h2>
+      </div>
+      <!-- 🧭（main.js の updateScreenGuide）は、ここ（上の帯のすぐ下）に入る -->
+      <!-- くわしく：行動の点と内わけ・大卒全体で下から◯%・運のはば・フリーターの確率・就職の仕組み -->
+      <details class="more uni-more" id="uni-more">
+        <summary>くわしく（行動の点・大卒全体での位置）</summary>
+        <div class="outlook-mini" id="uni-outlook-mini" hidden></div>
+        <div class="meter" id="score-meter"></div>
+        <p class="meter-text" id="score-text"></p>
+        <button id="btn-how" class="link">就職の仕組み ❓</button>
+      </details>
+
+      <!-- 画像の場所：images/student.png（16:9、1200×675 がおすすめ）。1画面に収めるため、今は出さない -->
+
+      <!-- 大学のイベント（インターンなど）：選ぶまで、時間配分は決められない -->
+      <div class="card life-event" id="uni-event" hidden>
+        <h3><span id="uni-event-icon" aria-hidden="true"></span> <span id="uni-event-title"></span></h3>
+        <p class="action-fact" id="uni-event-fact"></p>
+        <details class="more">
+          <summary>くわしく（あなたの場合・できること・出典）</summary>
+          <div class="msg-list" id="uni-event-messages"></div>
+        </details>
+        <p class="event-question" id="uni-event-question" hidden></p>
+        <div class="buttons" id="uni-event-choices"></div>
+      </div>
+
+      <!-- 段2：行動のカード（1枚ずつ）。選ぶと、その分の時間が使われる -->
+      <div class="card" id="uni-cards-step" hidden>
+        <div id="action-cards" class="action-cards"></div>
+        <div class="buttons step-nav">
+          <button id="btn-card-back" class="secondary">← もどる</button>
+          <button id="btn-card-next">次へ →</button>
+        </div>
+      </div>
+
+      <!-- 段3：のこりの時間（＋／−ボタン）と、決定 -->
+      <div class="card" id="uni-time-step" hidden>
+        <div id="time-controls" class="time-controls"></div>
+        <!-- 100人のます（＋／−を押すたびに動く） -->
+        <div id="uni-chances"></div>
+        <details class="more" id="uni-time-more">
+          <summary>くわしく（たての線・年収の表・つながり・できること）</summary>
+          <div id="uni-outlook-more"></div>
+          <!-- つながり（友だち・満足度）：遊びとサークルでたまる。ゲームの目安で、お金・就職には効かない -->
+          <p class="preview-label connection-label">🤝 つながり（友だち・満足度）（4年間の見込み）</p>
+          <div class="meter" id="connection-meter"></div>
+          <p class="meter-text connection-text" id="connection-text"></p>
+          <p class="connection-note">ゲームの目安（仮）。お金・就職には効きません。🎉 遊び と 🎾 サークル でたまります</p>
+          <!-- できること（就活の準備・授業をふやしたら？） -->
+          <div id="uni-tip" class="msg-list tip"></div>
+        </details>
+        <button id="btn-uni-decide" class="wide">この配分で1年すごす</button>
+        <button id="btn-time-back" class="link">← カードにもどる</button>
+      </div>
+
+      <!-- 決定したあとに出る：1年のまとめ（順位・貯金・疲れ）。家計簿と現実は「くわしく」に -->
+      <div id="uni-result" hidden>
+        <div class="card">
+          <div class="year-tiles" id="uni-tiles"></div>
+          <div id="uni-loan-line"></div>
+          <div id="uni-year-tip"></div>
+        </div>
+        <details class="card more-card">
+          <summary>くわしく（家計簿・現実・武器）</summary>
+          <div id="uni-budget" class="money-list"></div>
+          <div id="uni-messages" class="msg-list"></div>
+        </details>
+        <div class="buttons">
+          <button id="btn-uni-next"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================
+         画面7：就活（結果の前 → 結果 → 30歳のある1日。どれも1画面に収める）
+         =================================================== -->
+    <section class="screen" id="screen-job" hidden>
+      <!-- 「Part 2 未来」のラベルの場所（今は出さない） -->
+      <h2 id="job-title">就活</h2>
+      <!-- 結果の前：行動の点と、受ける順番 -->
+      <div id="job-before">
+        <div class="card" id="job-strategies" hidden></div>
+        <details class="card more-card">
+          <summary>くわしく（100人のます・年収の表・ESと面接のしくみ）</summary>
+          <div class="meter" id="job-meter"></div>
+          <p class="meter-text" id="job-score"></p>
+          <div id="job-chances"></div>
+        </details>
+        <div class="buttons">
+          <button id="btn-job-reveal">結果を見る</button>
+        </div>
+      </div>
+      <!-- 「結果を見る」のあとに出る -->
+      <div id="job-result" hidden>
+        <div class="card result-card">
+          <p class="big-number small" id="job-result-name"></p>
+          <p class="outlook-sub" id="job-result-rank"></p>
+          <div id="job-hundred"></div>
+          <div id="job-compare"></div>
+        </div>
+        <details class="card more-card">
+          <summary>くわしく（ES・面接の結果・年収の表・60歳までのちがい・大学生活・このままなら）</summary>
+          <div id="job-flow-done"></div>
+          <p class="keep-line" id="job-keep-line" hidden></p>
+          <div id="job-outlook-more"></div>
+          <p class="preview-label">60歳までの年収のちがい</p>
+          <div id="job-impact" class="msg-list"></div>
+          <p class="preview-label">大学生活をふりかえると</p>
+          <div id="job-summary" class="msg-list"></div>
+        </details>
+        <div class="buttons">
+          <button id="btn-job-day30">30歳のある1日へ →</button>
+        </div>
+      </div>
+      <!-- ⑤ 30歳のある1日（給料日の1か月のお金の流れ）。就活の結果とは別の画面にする -->
+      <div id="job-day30" hidden>
+        <div class="card" id="day30-card">
+          <h3>📅 30歳のある1日（給料日）<span class="badge kari">仮</span></h3>
+          <p class="action-sub" id="day30-cond"></p>
+          <div id="day30-list"></div>
+        </div>
+        <div class="buttons">
+          <button id="btn-job-next">社会人へ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================
+         画面8：社会人（自動で60歳まで進む）
+         =================================================== -->
+    <section class="screen" id="screen-work" hidden>
+      <p class="part-label">Part 2　未来</p>
+      <h2 id="work-title">社会人</h2>
+      <p class="note" id="work-subtitle"></p>
+
+      <!-- 画像の場所：images/worker.png（16:9、1200×675 がおすすめ） -->
+      <div class="hero">
+        <img src="images/worker.png" alt="" onerror="this.parentElement.classList.add('no-image'); this.remove();">
+        <span class="hero-emoji" aria-hidden="true">💼</span>
+      </div>
+
+      <div class="card" id="work-progress">
+        <h3>貯金の変化</h3>
+        <p class="now-age"><span id="work-age"></span><span id="work-savings"></span></p>
+        <!-- グラフ（SVG）は main.js で作る -->
+        <div class="chart" id="work-chart"></div>
+        <button id="btn-work-skip" class="secondary wide">この章のおわりまで進む</button>
+      </div>
+
+      <!-- 章（5年）のおわり：貯金の棒 ＋ 出来事カードを1枚ずつ（main.js の showChapter） -->
+      <div class="card chapter-card" id="chapter-card" hidden>
+        <h3 id="chapter-title"></h3>
+        <div class="savings-bars" id="chapter-bars"></div>
+        <p class="chapter-change" id="chapter-change"></p>
+        <div id="chapter-happening"></div>
+        <div class="buttons">
+          <button id="btn-chapter-next" class="wide">つぎへ →</button>
+        </div>
+      </div>
+
+      <!-- ライフイベント（結婚・子ども・学校・家）：イベントの年齢で出る -->
+      <div class="card life-event" id="life-event" hidden>
+        <h3><span id="event-icon" aria-hidden="true"></span> <span id="event-title"></span></h3>
+        <div class="msg-list" id="event-messages"></div>
+        <p class="event-question" id="event-question"></p>
+        <div class="buttons" id="event-choices"></div>
+      </div>
+
+      <div id="work-done" hidden>
+        <div class="card">
+          <table class="kv"><tbody id="work-stats"></tbody></table>
+        </div>
+        <!-- 経済シナリオのメッセージ（現実 → あなたの場合 → できること） -->
+        <div class="msg-list" id="work-messages"></div>
+        <details class="card">
+          <summary>1年ごとの表を見る</summary>
+          <p class="table-note">金額は、国全体の給料アップ分（経済の伸び）をふくむ</p>
+          <!-- スマホでは「年齢・給料・手取り・貯金」だけ。ボタンで、ほかの列も見せる（.compact をはずす） -->
+          <button type="button" id="btn-work-columns" class="secondary">ほかの列も見る（相手の給料・生活費・返済など）</button>
+          <div class="table-wrap">
+            <table class="year-table compact" id="work-year-table">
+              <thead><tr><th>年齢</th><th>給料（税金前）</th><th class="col-extra">相手の給料</th><th>世帯の手取り</th><th class="col-extra">生活費</th><th class="col-extra">返済</th><th class="col-extra">結婚・出産・頭金</th><th class="col-extra">増減</th><th>貯金</th></tr></thead>
+              <tbody id="work-table"></tbody>
+            </table>
+          </div>
+        </details>
+        <div class="buttons">
+          <button id="btn-work-next">60歳へ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================
+         画面9：60歳（かんたんなエンディング）
+         =================================================== -->
+    <section class="screen" id="screen-end" hidden>
+      <p class="part-label">60歳</p>
+      <h2>60歳になりました</h2>
+      <!-- 画像の場所：images/age60.png（16:9、1200×675 がおすすめ） -->
+      <div class="hero">
+        <img src="images/age60.png" alt="" onerror="this.parentElement.classList.add('no-image'); this.remove();">
+        <span class="hero-emoji" aria-hidden="true">🌅</span>
+      </div>
+      <!-- 1枚ずつめくる：⓪ 2つの人生 → ① 年収 → ② 貯金 → ③ もしも → ④ 今日からできること（main.js の showEndPage） -->
+      <nav class="page-dots" id="end-dots" aria-label="60歳のまとめのページ"></nav>
+
+      <!-- ⓪ 2つの人生（main.js の renderTwoLives）。このまま がない人（25歳・大学なし）には出さない -->
+      <div class="end-page" id="end-page-0" hidden>
+        <div class="card">
+          <h3>⓪ 2つの人生</h3>
+          <p class="note" id="two-lives-lead"></p>
+          <div class="chart two-lives-chart" id="two-lives-chart"></div>
+          <table class="two-lives"><thead><tr><th></th><th>このまま</th><th>あなた</th></tr></thead><tbody id="two-lives-table"></tbody></table>
+          <p class="note">同じ運・同じ結婚・子ども・家で計算。ちがうのは大学の過ごし方だけ。</p>
+          <!-- 中身は engine.js の growTimeFor（学年ごとの配分）と keepLifeCharacter（サークルに入る）と同じにする -->
+          <p class="note grow-note">┅ 点線の「よく選んだら」＝ これからの大学で <b>授業しっかり・サークルに入る・3年でゼミ・4年で卒論・3〜4年は就活の準備しっかり</b> を選んだ場合 <span class="badge kari">仮</span></p>
+        </div>
+        <div class="buttons">
+          <button class="end-go" data-page="1">① 年収を見る →</button>
+        </div>
+      </div>
+
+      <!-- ① 年収 -->
+      <div class="end-page" id="end-page-1" hidden>
+        <div class="card result-card">
+          <p class="result-label" id="end-income-label">60歳までの年収の合計</p>
+          <p class="big-number" id="end-income"></p>
+          <p class="outlook-sub" id="end-income-rank"></p>
+          <div id="end-hundred"></div>
+        </div>
+        <details class="card">
+          <summary>くわしく：働き方・働いた年数・年収の合計</summary>
+          <table class="kv"><tbody id="end-stats"></tbody></table>
+        </details>
+        <div class="buttons"><button class="end-go" data-page="2">② 貯金へ →</button></div>
+      </div>
+
+      <!-- ② 貯金 -->
+      <div class="end-page" id="end-page-2" hidden>
+        <div class="card result-card">
+          <p class="result-label">60歳の貯金</p>
+          <p class="big-number" id="end-savings"></p>
+          <!-- 貯金がマイナスのとき：おもな原因と、④ へのボタン -->
+          <p class="minus-cause" id="end-minus-cause" hidden></p>
+          <div class="savings-bars wide-bars" id="end-bars"></div>
+          <p class="preview-label">いちばん出ていったお金（3つ）</p>
+          <div id="end-top-out"></div>
+        </div>
+        <div class="card" id="end-worst-card" hidden>
+          <h3 id="end-worst-title"></h3>
+          <div id="end-worst"></div>
+        </div>
+        <!-- 貯金の内訳：入ったお金と出たお金（main.js の renderBreakdown） -->
+        <details class="card">
+          <summary id="breakdown-title">貯金の内訳</summary>
+          <p class="preview-label">入ったお金</p>
+          <div id="breakdown-in" class="money-box"></div>
+          <p class="preview-label">出たお金</p>
+          <div id="breakdown-out" class="money-box"></div>
+          <p class="note">大学で一人暮らしの年は、家賃が「生活費」に入っています。</p>
+        </details>
+        <!-- 年金と老後（main.js の renderRetirement） -->
+        <details class="card">
+          <summary>年金と老後（65歳から）</summary>
+          <table class="kv"><tbody id="retire-stats"></tbody></table>
+          <p class="note">今の物価での金額です（物価の上がりぶんは入れていません。給料（実質）の伸びの分は入っています）。</p>
+          <div class="msg-list" id="retire-messages"></div>
+        </details>
+        <!-- この人生で実際に起きたこと（main.js の renderFactors） -->
+        <details class="card">
+          <summary>この人生で実際に起きたこと（運もふくむ）：60歳の貯金に効いたこと</summary>
+          <p class="note">1つだけ変えた人生を、同じ条件で計算しなおしてくらべました。＋は貯金がふえた、−はへった要因です。60歳の貯金は、残っている住宅ローンを引いた額です。</p>
+          <div id="factor-list"></div>
+          <p class="note">1つずつ変えて計算しているので、全部をたしても、60歳の貯金とぴったりは合いません。</p>
+        </details>
+        <div class="buttons"><button class="end-go" id="btn-end-after-savings" data-page="3">③ もしもへ →</button></div>
+      </div>
+
+      <!-- ③ もしも、1つだけちがったら（main.js の renderWhatIfs）。大学を自分で選んでいない人には出さない -->
+      <div class="end-page" id="end-page-3" hidden>
+        <div class="card" id="whatif-card">
+          <h3>③ なぜ差がついた？ もしも、大学の選択が1つだけちがったら <span class="badge kari">仮</span></h3>
+          <p class="note">60歳までの給料（税金前）の合計を、運をのぞいた平均でくらべました。</p>
+          <div id="whatif-list"></div>
+        </div>
+        <div class="buttons"><button class="end-go" data-page="4">④ 今日からできることへ →</button></div>
+      </div>
+
+      <!-- ④ 今日からできること -->
+      <div class="end-page" id="end-page-4" hidden>
+        <div class="card" id="today-card">
+          <h3>🌱 今日からできること</h3>
+          <div id="today-list"></div>
+        </div>
+      <div class="buttons">
+        <button id="btn-end-retry">同じキャラでもう一度</button>
+        <button id="btn-end-title" class="secondary">タイトルへもどる</button>
+      </div>
+      </div>
+    </section>
+
+    <!-- 「就職の仕組み」のポップアップ（dialog）。中身は main.js で入れる -->
+    <dialog id="dlg-how" class="dialog">
+      <h3>就職の仕組み</h3>
+      <ol id="how-steps" class="how-steps"></ol>
+      <form method="dialog">
+        <button class="wide">とじる</button>
+      </form>
+    </dialog>
+
+    <!-- グラフにマウスや指をのせたときの吹き出し -->
+    <div id="chart-tooltip" class="chart-tooltip" hidden></div>
+
+    <!-- データの保存についてのお知らせ（いつも表示） -->
+    <footer class="privacy">
+      データはこのブラウザにだけ保存されます。外部には送りません。<br>
+      ゲーム内の数字は統計をもとにした目安で、実際の人生とはちがいます。
+    </footer>
+  </main>
+
+  <!-- 読みこむ順番が大事：data.js → engine.js → main.js -->
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

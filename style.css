@@ -1,0 +1,1773 @@
+/* hidden がついた部分は必ずかくす
+   （display: flex などを書くと hidden がきかなくなるため） */
+[hidden] {
+  display: none !important;
+}
+
+/* ページ全体の見た目 */
+body {
+  margin: 0;
+  padding: 16px;
+  background: #f4f1ea;
+  color: #333;
+  font-family: "Hiragino Sans", "Meiryo", sans-serif;
+  line-height: 1.6;
+}
+
+/* ゲーム画面を真ん中に、横幅をしぼる */
+.game {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: 2rem;
+  text-align: center;
+  margin-bottom: 0;
+}
+
+h2 {
+  font-size: 1.3rem;
+}
+
+.subtitle {
+  text-align: center;
+  color: #666;
+}
+
+/* ---------- ボタン ---------- */
+button {
+  padding: 12px;
+  font-size: 1rem;
+  border: none;
+  border-radius: 8px;
+  background: #3f6fb5;
+  color: #fff;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #2f5795;
+}
+
+/* 「もどる」などの目立たないボタン */
+button.secondary {
+  background: #fff;
+  color: #3f6fb5;
+  border: 2px solid #3f6fb5;
+}
+
+/* 「データを消す」などの注意が必要なボタン */
+button.danger {
+  background: #fff;
+  color: #c62828;
+  border: 2px solid #c62828;
+}
+
+/* ボタンをたてにならべる */
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+/* ---------- モード選択 ---------- */
+.mode-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.mode-card h3 {
+  margin: 0;
+}
+
+.mode-card button {
+  width: 100%;
+}
+
+/* ---------- キャラクター作成フォーム ---------- */
+.note {
+  font-size: 0.9rem;
+}
+
+.field {
+  background: #fff;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: none;
+}
+
+.field label,
+.field legend {
+  display: block;
+  font-weight: bold;
+}
+
+/* fieldset の legend が白い箱からはみ出さないように */
+.field legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+/* 空欄のときに使う値の説明（グレーの小さい字） */
+.hint {
+  display: block;
+  color: #777;
+  font-size: 0.8rem;
+  margin-top: 4px;
+}
+
+/* 時間配分の入力欄：ラベルと入力欄を横にならべる */
+.time-inputs {
+  clear: both;
+  display: grid;
+  grid-template-columns: 1fr 80px;
+  gap: 6px 8px;
+  align-items: center;
+}
+
+.time-total {
+  margin: 8px 0 0;
+  font-weight: bold;
+}
+
+/* 合計が10ではないときは赤くする */
+.time-total.ng {
+  color: #c62828;
+}
+
+/* 入力エラー */
+.errors {
+  background: #fdecea;
+  color: #c62828;
+  border-radius: 8px;
+  padding: 10px 10px 10px 28px;
+}
+
+/* ---------- 「平均」「仮」のバッジ ---------- */
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-weight: bold;
+  vertical-align: middle;
+}
+
+.badge.average {
+  background: #e3f0e3;
+  color: #2e7d32;
+}
+
+/* 仮：灰色の点線のわく（色のルール。黄色はほかの意味とまぎれるので使わない） */
+.badge.kari {
+  background: #f7f7f7;
+  color: #666;
+  border: 1px dashed #999;
+}
+
+.badge.random {
+  background: #e8e3f5;
+  color: #5e3fa6;
+}
+
+/* ---------- 確認画面の表 ---------- */
+.confirm-table {
+  width: 100%;
+  background: #fff;
+  border-radius: 8px;
+  border-collapse: collapse;
+  overflow: hidden;
+}
+
+.confirm-table th,
+.confirm-table td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid #eee;
+}
+
+.confirm-table th {
+  width: 40%;
+  color: #555;
+  font-weight: normal;
+}
+
+/* ---------- お知らせ ---------- */
+.privacy {
+  margin-top: 24px;
+  font-size: 0.8rem;
+  color: #777;
+  text-align: center;
+}
+
+
+/* =========================================================
+   遊べる画面（ステップ6）
+   ========================================================= */
+
+/* 「Part 1 振り返り」などの小さいラベル */
+.part-label {
+  margin: 0;
+  color: #777;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+/* 白い箱 */
+.card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.card h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+/* 横はばいっぱいのボタン */
+button.wide {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* 押せないボタン */
+button:disabled {
+  background: #bbb;
+  color: #fff;
+  border-color: #bbb;
+  cursor: not-allowed;
+}
+
+/* 大きい数字（合計・就職先など） */
+.big-number {
+  font-size: 1.6rem;
+  font-weight: bold;
+  margin: 4px 0;
+}
+
+.result-card {
+  text-align: center;
+}
+
+.result-label {
+  margin: 0;
+  color: #777;
+  font-size: 0.85rem;
+}
+
+/* 「項目：値」の表 */
+table.kv {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+table.kv th,
+table.kv td {
+  padding: 6px 0;
+  border-bottom: 1px solid #eee;
+  text-align: left;
+  vertical-align: top;
+}
+
+table.kv th {
+  font-weight: normal;
+  color: #555;
+  width: 45%;
+}
+
+table.kv td {
+  text-align: right;
+  font-weight: bold;
+}
+
+/* 合計の行 */
+table.kv tr.total th,
+table.kv tr.total td {
+  border-top: 2px solid #999;
+  border-bottom: none;
+}
+
+/* マイナスの数字は赤 */
+.minus {
+  color: #c62828;
+}
+
+/* 入ったお金（プラス）の数字は緑 */
+.plus {
+  color: #2e7d32;
+}
+
+/* 振り返りのお金のリスト */
+.cost-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.cost-list li {
+  padding: 6px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.cost-list .amount {
+  float: right;
+  font-weight: bold;
+}
+
+/* 出典・注意の小さい字 */
+.src {
+  display: block;
+  clear: both;
+  color: #777;
+  font-size: 0.75rem;
+}
+
+/* メッセージのリスト */
+.messages {
+  padding-left: 20px;
+  margin: 0;
+}
+
+.messages li {
+  margin-bottom: 10px;
+}
+
+/* 1年に1つの「現実のデータ」 */
+.messages li.fact {
+  list-style: "📊 ";
+}
+
+/* ---------- 時間の配分（＋／−ボタン） ---------- */
+
+/* 残りポイント：スクロールしても画面の上に残る */
+.points-left {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #eef2f8;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* 配分を決めたあとは、ふつうの位置にもどす（上に残ると、下のメーターに重なるため） */
+.points-left.locked {
+  position: static;
+}
+
+.points-left.done {
+  background: #e3f0e3;
+  color: #2e7d32;
+}
+
+/* 1つの使い道の行：名前・−・数字・＋ */
+.time-row {
+  display: grid;
+  grid-template-columns: 1fr 44px 2.5em 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.time-row .name {
+  font-weight: bold;
+}
+
+/* イベント（サークル・インターン）で時間が変わるときの注記：名前の下に小さく出す */
+.time-row .name .event-adjust {
+  display: block;
+  font-weight: normal;
+  color: #555;
+  font-size: 0.75rem;
+}
+
+.time-row .name small {
+  display: block;
+  font-weight: normal;
+  color: #777;
+  font-size: 0.75rem;
+}
+
+/* ＋／−ボタン（指で押しやすいように 44px） */
+.time-row button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.time-row .count {
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: bold;
+}
+
+/* ---------- 社会人のグラフ ---------- */
+
+.now-age {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+  margin: 0 0 4px;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y; /* 指でたてにスクロールはできるようにする */
+}
+
+/* 吹き出し */
+.chart-tooltip {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+  background: #333;
+  color: #fff;
+  font-size: 0.8rem;
+  padding: 6px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* 1年ごとの表（横にスクロール） */
+details.card summary {
+  cursor: pointer;
+  font-weight: bold;
+  min-height: 32px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.year-table {
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  width: 100%;
+}
+
+.year-table th,
+.year-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #eee;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.year-table th {
+  background: #eef2f8;
+}
+
+/* 注意の文 */
+.warning {
+  background: #fff3cd;
+  color: #7a5a00;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-weight: bold;
+}
+
+
+/* =========================================================
+   見やすくするデザイン（プレイテストの意見から）
+   色のルール：
+     緑＝お金が入る（＋）、赤＝お金が出る（−）、黄色＝借りたお金
+     青のこさ＝大・中・小企業、グレー＝フリーター
+   ========================================================= */
+
+/* ---------- 画像の場所（images/ に画像を入れると表示される） ---------- */
+.hero {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #e8e2d4;
+  margin-bottom: 12px;
+}
+
+.hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-emoji {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+}
+
+/* 画像がないときは、小さい帯にして絵文字だけ出す（画面が長くなりすぎないように） */
+.hero.no-image {
+  aspect-ratio: auto;
+  height: 72px;
+}
+
+/* ---------- 時間配分のチップ ---------- */
+.chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: bold;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.chip-score {
+  background: #e3ecf8;
+  color: #1e4f9a;
+}
+
+/* つながり（遊び）のチップ：むらさき（つながりのメーターと同じ色） */
+.chip-connection {
+  background: #eee8f5;
+  color: #5b3f87;
+}
+
+.chip-money {
+  background: #e3f0e3;
+  color: #2e7d32;
+}
+
+.chip-none {
+  background: #eee;
+  color: #666;
+}
+
+/* ---------- 就活の見込み ---------- */
+.preview {
+  margin-top: 12px;
+  padding: 12px;
+  background: #f6f8fc;
+  border-radius: 8px;
+}
+
+.preview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: bold;
+  flex-wrap: wrap;
+}
+
+/* 文字だけのボタン（「就職の仕組み」） */
+button.link {
+  background: none;
+  color: #3f6fb5;
+  padding: 4px 0;
+  min-height: 32px;
+  font-size: 0.85rem;
+  text-decoration: underline;
+}
+
+button.link:hover {
+  background: none;
+  color: #2f5795;
+}
+
+.preview-label {
+  margin: 10px 0 4px;
+  font-size: 0.85rem;
+  color: #555;
+  font-weight: bold;
+}
+
+/* スコアのメーター */
+.meter {
+  position: relative;
+  height: 14px;
+  background: #e3e3e3;
+  border-radius: 7px;
+  margin: 22px 0 4px; /* 上に「ふつう」の字を出すすきま */
+}
+
+.meter-fill {
+  display: block;
+  height: 100%;
+  background: #3f6fb5;
+  border-radius: 7px;
+  transition: width 0.2s;
+}
+
+/* 「ふつう」の線 */
+.meter-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: #333;
+}
+
+.meter-mark em {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  font-style: normal;
+  color: #333;
+  white-space: nowrap;
+}
+
+/* 疲れのメーター：グレー（緑・赤はお金だけに使うルール） */
+.meter-fill.fatigue {
+  background: #757575;
+}
+
+/* 疲れのブロックは、プレビューのいちばん上。下の就活スコアと少しはなす */
+.fatigue-label {
+  margin-top: 0;
+}
+
+.fatigue-text {
+  margin-bottom: 14px !important;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #dde3ee;
+}
+
+/* つながりのメーター：むらさき（緑・赤はお金、青は就職先、グレーは疲れに使っているため） */
+.meter-fill.connection {
+  background: #7b5ea7;
+}
+
+/* つながりの注記（ゲームの目安・お金には効かない） */
+.connection-note {
+  margin: 2px 0 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #dde3ee;
+  font-size: 0.78rem;
+  color: #666;
+}
+
+.meter-text {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.meter-text b {
+  font-size: 1.2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter-fill,
+  .seg {
+    transition: none;
+  }
+}
+
+/* 就職先の確率の積み上げ棒 */
+.stack {
+  display: flex;
+  height: 28px;
+  border-radius: 6px;
+  overflow: hidden;
+  gap: 2px;
+  background: #fff;
+}
+
+.seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: bold;
+  color: #fff;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: width 0.2s;
+}
+
+.seg-large   { background: #1e4f9a; }
+.seg-medium  { background: #3f6fb5; }
+.seg-small   { background: #8fb0de; color: #1e3a66; }
+.seg-freeter { background: #9e9e9e; }
+
+.stack-legend {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+}
+
+.stack-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.stack-legend b {
+  margin-left: auto;
+}
+
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+/* ---------- お金の棒 ---------- */
+.money-row {
+  padding: 6px 0;
+}
+
+.money-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.money-amount {
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.money-bar {
+  height: 8px;
+  background: #f0f0f0;
+  border-radius: 4px;
+  margin-top: 3px;
+  overflow: hidden;
+}
+
+.money-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.money-row.plus .money-amount  { color: #2e7d32; }
+.money-row.plus .money-bar span  { background: #43a047; }
+.money-row.minus .money-amount { color: #c62828; }
+.money-row.minus .money-bar span { background: #e53935; }
+.money-row.loan .money-amount  { color: #8a6100; }
+
+/* 「何が効いたか」の、くらべた相手の説明 */
+.factor-note {
+  display: block;
+  font-size: 0.75rem;
+  color: #666;
+  margin-top: 2px;
+}
+/* 奨学金（借りたお金）：しまもよう */
+.money-row.loan .money-bar span  { background: repeating-linear-gradient(45deg, #e0a100 0 6px, #f5d77a 6px 12px); }
+
+.loan-note {
+  display: block;
+  font-size: 0.75rem;
+  color: #8a6100;
+  font-weight: bold;
+}
+
+.money-total {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-top: 2px solid #999;
+}
+
+.money-total + .money-total {
+  border-top: 1px solid #eee;
+}
+
+/* ---------- メッセージのカード ---------- */
+.msg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.msg {
+  border-radius: 8px;
+  border-left: 5px solid #3f6fb5;
+  background: #f6f8fc;
+}
+
+.msg.tone-good { border-left-color: #2e7d32; background: #f1f8f1; }
+.msg.tone-bad  { border-left-color: #c62828; background: #fdf1f0; }
+.msg.tone-warn { border-left-color: #e0a100; background: #fff8e5; }
+
+.msg summary,
+.msg .msg-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-weight: bold;
+}
+
+.msg summary {
+  cursor: pointer;
+  list-style: none; /* 三角のマークを消して、右に「詳しく」を出す */
+}
+
+.msg summary::-webkit-details-marker {
+  display: none;
+}
+
+.msg summary::after {
+  content: "詳しく ▼";
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: normal;
+  color: #777;
+  white-space: nowrap;
+}
+
+.msg[open] summary::after {
+  content: "とじる ▲";
+}
+
+.msg-icon {
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+.msg-body {
+  padding: 0 12px 10px 12px;
+  font-size: 0.9rem;
+}
+
+.msg-body p {
+  margin: 0 0 4px;
+}
+
+/* ---------- 「就職の仕組み」のポップアップ ---------- */
+.dialog {
+  border: none;
+  border-radius: 12px;
+  padding: 16px;
+  max-width: 440px;
+  width: calc(100% - 32px);
+  box-sizing: border-box;
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.dialog h3 {
+  margin-top: 0;
+}
+
+.how-steps {
+  padding-left: 22px;
+  margin: 0;
+}
+
+.how-steps li {
+  margin-bottom: 10px;
+}
+
+/* ---------- メッセージの種類のラベル（現実／あなたの場合／できること） ---------- */
+.msg-kind {
+  display: block;
+  width: fit-content;
+  margin-bottom: 2px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: bold;
+}
+
+.msg-kind.kind-fact   { background: #e3ecf8; color: #1e4f9a; }
+.msg-kind.kind-you    { background: #eee;    color: #444; }
+.msg-kind.kind-action { background: #e3f0e3; color: #2e7d32; }
+
+/* 大学の画面の「できること」は、確率の棒のすぐ下 */
+.msg-list.tip {
+  margin-top: 10px;
+}
+
+/* ---------- ライフイベント（結婚・子ども・学校・家） ---------- */
+.life-event {
+  border: 2px solid #3f6fb5;
+}
+
+.event-question {
+  font-weight: bold;
+  margin: 12px 0 4px;
+}
+
+/* 選択肢のボタン：説明（価格など）を小さく下に出す */
+button.choice {
+  text-align: left;
+}
+
+button.choice small {
+  display: block;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+/* ---------- 経済シナリオの選択 ---------- */
+.scenario-box {
+  border: none;
+}
+
+/* legend はふつう枠の線の上に出るので、float で白い箱の中に入れる */
+.scenario-box legend {
+  float: left;
+  width: 100%;
+  font-weight: bold;
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.scenario-box legend + * {
+  clear: both;
+}
+
+.scenario-option {
+  display: block;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.scenario-option small {
+  display: block;
+  margin-left: 24px;
+  color: #666;
+}
+
+/* ---------- 年収の位置の見込み（大卒） ---------- */
+/* 色：青（就職先の色）。緑・赤はお金だけに使うルール */
+.outlook-head {
+  margin: 4px 0 8px;
+  font-size: 1rem;
+}
+
+.outlook-head b {
+  font-size: 1.4rem;
+  color: #1e4f9a;
+}
+
+/* 0〜100% の線 */
+.outlook-bar {
+  position: relative;
+  height: 14px;
+  margin: 22px 0 6px; /* 上に「真ん中」の字を出すすきま */
+  background: #e3e3e3;
+  border-radius: 7px;
+}
+
+/* 運のはば（うすい青の帯） */
+.outlook-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #b8cbe8;
+  border-radius: 7px;
+}
+
+/* 真ん中（50%）の線 */
+.outlook-mid {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: #333;
+}
+
+.outlook-mid em {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+/* あなたの位置（こい青の丸） */
+.outlook-dot {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  transform: translateY(-50%);
+  background: #1e4f9a;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.outlook-sub {
+  margin: 4px 0;
+  font-size: 0.82rem;
+  color: #555;
+}
+
+.outlook-table {
+  width: 100%;
+  margin: 8px 0;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.outlook-table th,
+.outlook-table td {
+  padding: 4px 6px;
+  white-space: nowrap;  /* スマホで「25／歳」「万／円」と切れないように */
+  border-bottom: 1px solid #e5e5e5;
+  text-align: right;
+}
+
+.outlook-table th:first-child,
+.outlook-table td:first-child {
+  text-align: left;
+}
+
+/* ④ もしも：1行ずつ（🥇 ⚡ 👍） */
+.whatif-row {
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+.whatif-row:last-child {
+  border-bottom: none;
+}
+.whatif-row .nowrap {
+  white-space: nowrap;
+}
+/* 今日からできること */
+.today-lead { margin: 4px 0 8px; }
+.today-list { list-style: none; padding: 0; margin: 0; }
+.today-list li { padding: 6px 0; border-top: 1px solid #eee; }
+
+.whatif-title {
+  margin: 0 0 2px;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+/* 社会人の表の上の注（金額は国の伸びをふくむ） */
+.table-note {
+  margin: 4px 0;
+  color: #666;
+  font-size: 0.8rem;
+}
+
+/* 社会人の表：「ほかの列も見る」ボタンはスマホだけ。パソコンでは全部の列を出す */
+#btn-work-columns {
+  display: none;
+}
+@media (max-width: 600px) {
+  #btn-work-columns {
+    display: block;
+    margin: 4px 0;
+  }
+  .year-table.compact .col-extra {
+    display: none;
+  }
+}
+
+/* 額面の下の手取り（使えるお金）。小さく、色はうすく */
+.outlook-table .take-home {
+  color: #555;
+  font-size: 0.8rem;
+}
+
+.outlook-fact {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+}
+
+.outlook-fact small {
+  display: block;
+  color: #777;
+}
+
+.badge.fact {
+  background: #e3ecf8;
+  color: #1e4f9a;
+}
+
+/* ---------- 大学の行動のカード（授業・簿記2級） ---------- */
+.action-cards {
+  margin: 6px 0 10px;
+}
+
+.action-card {
+  border: 1px solid #dde3ee;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  background: #fafbfd;
+}
+
+.action-title {
+  margin: 0 0 6px;
+  font-weight: bold;
+}
+
+.action-sub {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  color: #555;
+}
+
+/* カードの「現実」（本当のデータと出典） */
+.action-fact {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  color: #444;
+}
+.action-fact small {
+  color: #777;
+}
+
+.action-done {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #1e4f9a;
+}
+
+.action-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 選択肢のボタン：選んでいるものは青のふち（青は就職先・見込みの色） */
+.action-option {
+  flex: 1 1 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 2px solid #ccd3df;
+  border-radius: 6px;
+  background: #fff;
+  color: #222;
+  text-align: left;
+  cursor: pointer;
+}
+
+.action-option small {
+  font-size: 0.72rem;
+  color: #555;
+}
+
+.action-option.selected {
+  border-color: #1e4f9a;
+  background: #e3ecf8;
+}
+
+.action-option:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 大学の画面の上の帯（今の見込み ＋ 残りのポイント）：スクロールしても上に見える。
+   2つを1つの帯にまとめたので、行数がふえても、かぶらない */
+.uni-status {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #f4f1ea;
+  padding: 4px 0;
+  margin: 0 0 8px;
+}
+.uni-status .points-left {
+  position: static;
+  margin: 4px 0 0;
+}
+.outlook-mini {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #e3ecf8;
+  color: #1e4f9a;
+  font-size: 0.88rem;
+}
+
+.outlook-mini b {
+  font-size: 1.05rem;
+}
+
+.action-option:hover {
+  background: #f0f4fa;
+}
+
+.action-option.selected:hover {
+  background: #e3ecf8;
+}
+
+/* 画面の上の「今は何をする画面か」 */
+.screen-guide {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-left: 4px solid #3f6fb5;
+  background: #fff;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  color: #333;
+}
+/* ボタン・＋／− の近くの「これで何が変わるか」 */
+.control-help {
+  margin: 2px 0 8px;
+  font-size: 0.78rem;
+  color: #555;
+}
+.control-help.center {
+  text-align: center;
+}
+/* 就活の受け方の表：受かったら（緑）／落ちたら（オレンジ＝リスク） */
+.outlook-table .pass { color: #2e7d32; }
+.outlook-table .risk { color: #c25e00; }
+
+/* =========================================================
+   ② 進み具合のバーとカードの形（2026-12-04）
+   色のルール：プラス＝緑、お金が出る＝赤、リスク＝オレンジ、仮＝灰色の点線のわく＋「仮」
+   ========================================================= */
+
+/* 進み具合のバー（Part 2 の画面の上）：終わった段は ✓、今の段は濃い青、まだの段はうすい */
+.progress-bar {
+  display: flex;
+  flex-wrap: wrap;   /* スマホでは折りかえす */
+  gap: 3px;
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.progress-bar .step,
+.uni-steps .step {
+  padding: 3px 6px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  border: 1px solid #ccd3df;
+  background: #fff;
+  color: #999;
+}
+.progress-bar .step.done,
+.uni-steps .step.done {
+  color: #1e4f9a;
+  border-color: #b9c8e3;
+  background: #eef2f8;
+}
+.progress-bar .step.now,
+.uni-steps .step.now {
+  color: #fff;
+  background: #1e4f9a;
+  border-color: #1e4f9a;
+  font-weight: bold;
+}
+
+/* 1年の中の段（イベント → カード → のこりの時間 → まとめ）：バーより小さく */
+.uni-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.uni-steps .step {
+  font-size: 0.72rem;
+}
+
+/* 段の「もどる」「次へ」 */
+.step-nav {
+  margin-top: 10px;
+}
+
+/* カードの選択肢の3つの行：⏱ 使う時間・🎯 効くこと（大きめの字） */
+.action-option .opt-time {
+  font-size: 0.9rem;
+  color: #333;
+}
+.action-option .opt-effect {
+  font-size: 0.9rem;
+  font-weight: bold;
+}
+.action-option .opt-effect.plus  { color: #2e7d32; }   /* 位置が上がる＝緑 */
+.action-option .opt-effect.minus { color: #c25e00; }   /* 位置が下がる＝オレンジ（リスク） */
+.action-option .opt-effect.now   { color: #1e4f9a; }
+.action-option .opt-effect.none  { color: #666; font-weight: normal; }
+.action-option .opt-note {
+  font-size: 0.78rem;
+  color: #555;
+}
+/* 時間が足りないとき：灰色にしないで「あと◯ポイント必要」。案内なので、リスクのオレンジではなく青 */
+.action-option .opt-need {
+  font-size: 0.78rem;
+  color: #1e4f9a;
+}
+.plus-money { color: #2e7d32; font-weight: bold; }
+
+/* 仮：灰色の点線のわく */
+.kari-box {
+  border: 1px dashed #999;
+  background: #f7f7f7;
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+
+/* 「詳しく」：ひらくと出る */
+details.more {
+  margin: 4px 0 6px;
+  font-size: 0.8rem;
+  color: #555;
+}
+details.more summary {
+  cursor: pointer;
+  color: #1e4f9a;
+}
+
+/* 上の帯の「4年間この配分を続けたら」 */
+.outlook-mini .mini-why {
+  display: block;
+  font-size: 0.72rem;
+  color: #555;
+}
+
+/* 就活の受け方の助言 */
+.job-advice {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #e3f0e3;
+  color: #1f5f22;
+}
+
+/* のこりの時間の行：名前の列がはみ出して ＋／− を押し出さないように（デザイン係の指摘H） */
+.time-row .name {
+  min-width: 0;
+}
+.time-row .name .chip {
+  white-space: normal;
+}
+
+/* 大学の画面の絵の場所：画像がまだないあいだは低くして、カードを1画面に収めやすくする */
+#screen-university .hero.no-image {
+  height: 36px;
+}
+#screen-university .hero.no-image .hero-emoji {
+  font-size: 1.6rem;
+}
+
+/* 就活の流れ：行動の点 → ES → 面接 → 内定（2026-12-04） */
+.job-score-line {
+  font-size: 1rem;
+  margin: 4px 0;
+}
+.job-flow {
+  margin: 8px 0;
+  padding-left: 1.4em;
+}
+.job-flow li {
+  margin-bottom: 6px;
+}
+.job-flow-name {
+  display: block;
+  font-weight: bold;
+}
+.job-flow .pass { color: #2e7d32; }   /* 通った＝緑 */
+.job-flow .fail { color: #c25e00; }   /* 落ちた＝オレンジ（リスク） */
+.job-flow-result {
+  font-weight: bold;
+  font-size: 1.05rem;
+}
+.job-better {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #e3f0e3;
+  color: #1f5f22;
+}
+
+/* 何もしなかったら／あなた／よく選んだら の表 */
+.job-compare { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 6px; }
+.job-compare th, .job-compare td { padding: 4px 6px; border-bottom: 1px solid #ddd; text-align: right; }
+.job-compare th:first-child, .job-compare td:first-child { text-align: left; }
+.job-compare tr.you td { font-weight: bold; background: #e8eef8; }
+
+/* ③ 100人の中のあなた：10 × 10 のます。ほか＝うすい青、あなた＝濃い色、フリーター＝灰色の塗り、データの外＝灰色の点線（仮） */
+.hundred {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  max-width: 320px;
+  margin: 8px auto;
+}
+.h-cell {
+  display: inline-block;
+  aspect-ratio: 1;
+  min-width: 12px;
+  border-radius: 50%;
+  background: #c9dbf2;
+  font-size: 0.55rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.hundred .h-cell { display: flex; align-items: center; justify-content: center; }
+.h-cell.freeter { background: #9e9e9e; }
+/* フリーター（非正規）になった結果：灰色の塗り */
+.big-number.small { font-size: 1.25rem; }
+.big-number.freeter, .outlook-head.freeter { background: #9e9e9e; color: #fff; border-radius: 6px; padding: 2px 8px; display: inline-block; }
+.h-cell.outside { opacity: 0.45; }
+.h-cell.me {
+  background: #1e4f9a;
+  color: #fff;
+  font-weight: bold;
+  transform: scale(1.35);
+  font-size: 0.45rem;
+  z-index: 1;
+}
+.hundred-legend { font-size: 0.75rem; color: #666; }
+.hundred-legend .h-cell { width: 10px; min-width: 10px; vertical-align: middle; margin: 0 2px 0 6px; }
+.hundred-move { font-weight: bold; margin: 2px 0; }
+.hundred-move.plus { color: #2e7d32; }
+.hundred-move.minus { color: #c25e00; }
+
+.hundred-arrow { font-size: 0.75rem; color: #666; text-align: right; max-width: 320px; margin: 4px auto 0; }
+.job-compare .plus { color: #2e7d32; }
+.job-compare .minus { color: #c62828; }
+
+/* たての線：大卒全体の中で、この大学の100人がいる範囲（③） */
+.hundred-wrap { display: flex; gap: 10px; align-items: stretch; justify-content: center; }
+.hundred-wrap .hundred { margin: 8px 0; flex: 1; }
+.all-line { position: relative; width: 14px; margin: 26px 34px 22px 8px; background: #e6e6e6; border-radius: 7px; }
+.all-range { position: absolute; left: 0; right: 0; background: #c9dbf2; border-radius: 7px; }
+.all-me { position: absolute; left: -4px; transform: translateY(50%); background: #1e4f9a; color: #fff; font-size: 0.6rem; font-weight: bold; padding: 2px 3px; border-radius: 4px; white-space: nowrap; }
+.all-top, .all-bottom { position: absolute; left: 50%; transform: translateX(-50%); font-size: 0.65rem; color: #666; text-align: center; white-space: nowrap; }
+.all-top { bottom: 100%; margin-bottom: 2px; line-height: 1.1; }
+.all-bottom { top: 100%; margin-top: 2px; }
+
+/* 2〜4年生の「ここまでの大学生活」 */
+.past-q { border: none; padding: 0; margin: 12px 0 4px; }
+.past-q legend { font-weight: bold; margin-bottom: 4px; }
+.past-q label { display: inline-block; margin: 2px 12px 2px 0; }
+.past-sub { display: block; margin: 2px 0 6px 1.2em; font-size: 0.9rem; }
+.past-changed { color: #8a6100; font-weight: bold; }
+
+/* データを消す前の確かめ・保存できなかったときのひとこと */
+.delete-ask, .save-failed { margin-top: 12px; padding: 8px 10px; border: 1px solid #c25e00; border-radius: 6px; color: #c25e00; font-size: 0.9rem; }
+.delete-ask button { width: auto; display: inline-block; margin: 6px 4px 0 0; padding: 6px 14px; }
+
+/* =========================================================
+   出来事カード・アニメ・2つの人生（spec/SPEC-chapters-two-lives.md）
+   アニメはライブラリなし。動きを減らす設定では、いちばん下の media で止める
+   ========================================================= */
+
+/* 100人のます：あなたの点が、はずんで止まる */
+.h-cell.me { animation: me-pop 0.7s ease-out both; }
+@keyframes me-pop {
+  0% { transform: scale(0.2); }
+  60% { transform: scale(1.9); }
+  100% { transform: scale(1.35); }
+}
+
+/* 貯金の棒（1年1本）：プラスは緑で上へ、マイナスは赤で下へ */
+.savings-bars { margin: 8px 0; }
+.sb-wrap { display: flex; gap: 4px; align-items: stretch; height: 120px; }
+.sb-wrap.has-minus { height: 180px; }
+.sb-col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.sb-up, .sb-down { flex: 1; display: flex; }
+.sb-wrap:not(.has-minus) .sb-down { flex: 0; }
+.sb-up { align-items: flex-end; border-bottom: 1px solid #999; }
+.sb-down { align-items: flex-start; }
+.sb-fill { width: 100%; background: #43a047; border-radius: 3px 3px 0 0; transform-origin: bottom; animation: bar-grow 0.6s ease-out both; }
+.sb-fill.minus { background: #e53935; border-radius: 0 0 3px 3px; transform-origin: top; }
+.sb-age { text-align: center; font-size: 0.65rem; color: #777; }
+.wide-bars .sb-age { font-size: 0.55rem; }
+.wide-bars .sb-wrap { gap: 1px; }
+@keyframes bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.chapter-change { font-weight: bold; }
+
+/* 出来事カード：1枚だけ、大きく */
+.happening { text-align: center; padding: 12px 8px; border-radius: 12px; background: #f7f9fc; margin: 10px 0; animation: card-in 0.4s ease-out both; }
+.happening.negative { background: #fdecea; }
+.happening.recovered, .happening.job { background: #edf7ee; }
+.hp-icon { font-size: 3rem; line-height: 1.2; }
+.hp-title { font-size: 1.2rem; font-weight: bold; margin: 4px 0; }
+.hp-amount { font-size: 2rem; font-weight: bold; margin: 4px 0; }
+.hp-detail { color: #555; margin: 4px 0; }
+.tip { background: #fff8e1; border-radius: 8px; padding: 8px 10px; }
+@keyframes card-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* お金の流れ（ウォーターフォール）：上から順に段が出る */
+.waterfall { margin: 8px 0; }
+.wf-row { margin: 6px 0; animation: card-in 0.35s ease-out both; }
+.wf-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9rem; }
+.wf-track { position: relative; height: 14px; background: #f1f1f1; border-radius: 3px; }
+.wf-bar { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: #e53935; }
+.wf-row.plus .wf-bar { background: #43a047; }
+.wf-row.plus .wf-amount { color: #2e7d32; }
+.wf-row.loan .wf-bar { background: repeating-linear-gradient(45deg, #e0a100 0 6px, #f5d77a 6px 12px); }
+.wf-row.left .wf-bar { background: #1e88e5; }
+.wf-row.left.minus .wf-bar { background: #b71c1c; }
+.wf-row.left { border-top: 1px dashed #aaa; padding-top: 4px; font-weight: bold; }
+.wf-row.largest .wf-label { font-weight: bold; color: #c62828; }
+.wf-badge { font-size: 0.7rem; background: #c62828; color: #fff; border-radius: 4px; padding: 0 4px; }
+
+/* 60歳：1枚ずつめくる */
+.page-dots { display: flex; align-items: center; gap: 4px; margin: 8px 0; }
+.page-dots .dot { background: none; border: none; padding: 4px; font-size: 1rem; color: #1e88e5; cursor: pointer; min-width: 0; }
+.dot-name { margin-left: 6px; font-weight: bold; }
+.end-page { animation: card-in 0.35s ease-out both; }
+
+/* 2つの人生：2本の線（左から引かれる） */
+.two-lines { width: 100%; height: auto; }
+.tl-line { fill: none; stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 1; animation: line-draw 1.6s ease-out forwards; }
+.tl-line.keep { stroke: #9e9e9e; }
+.tl-line.mine { stroke: #1e88e5; animation-delay: 0.3s; }
+.tl-name { font-size: 11px; font-weight: bold; }
+.tl-name.keep { fill: #757575; }
+.tl-name.mine { fill: #1e88e5; }
+.tl-tick { font-size: 9px; fill: #777; }
+.tl-axis { stroke: #bbb; }
+@keyframes line-draw { to { stroke-dashoffset: 0; } }
+.two-lives { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.two-lives th, .two-lives td { padding: 6px 4px; border-bottom: 1px solid #eee; text-align: right; }
+.two-lives th:first-child { text-align: left; font-weight: normal; }
+.two-lives td.better { color: #2e7d32; font-weight: bold; }
+
+/* 就活の結果：このままなら の1行 */
+.keep-line { margin-top: 8px; font-size: 0.95rem; }
+.keep-line small { display: block; color: #777; }
+
+/* よく選んだら：うすい緑の点線（動かさない） */
+.tl-grow { fill: none; stroke: #81c784; stroke-width: 2; stroke-dasharray: 4 3; }
+.tl-name.grow { fill: #4caf50; font-weight: normal; }
+/* 出来事カード：大きな数字の上のラベル。手取りなど入るお金は黒 */
+.hp-amount-label { font-size: 0.8rem; color: #666; margin: 6px 0 0; }
+.hp-amount.income { color: #222; }
+/* ② マイナスの原因 */
+.minus-cause { font-size: 0.9rem; margin: 4px 0 8px; }
+.link-button { background: none; border: none; color: #1e88e5; text-decoration: underline; padding: 0; min-width: 0; font-size: inherit; cursor: pointer; }
+
+/* 動きを減らす設定：アニメなしで最後の形をすぐ出す */
+@media (prefers-reduced-motion: reduce) {
+  .h-cell.me, .sb-fill, .happening, .wf-row, .end-page { animation: none; }
+  .tl-line { animation: none; stroke-dashoffset: 0; }
+}
+
+/* =========================================================
+   学生時代の画面を、何も開いていない状態でスマホ（412×800）1画面に収める（2026-12-06・tasks/rough-student-screens.md）
+   色のルールは今までと同じ：プラス＝緑、お金が出る＝赤、リスク＝オレンジ、仮＝灰色、奨学金＝しまもよう
+   ========================================================= */
+@media (max-width: 600px) {
+  body { padding: 10px; }
+}
+.progress-bar { margin-bottom: 6px; }
+.screen h2 { margin: 6px 0; }
+.screen-guide { margin: 0 0 6px; padding: 4px 10px; font-size: 0.85rem; }
+
+/* 上の帯の1行：「3年生 カード2/6｜上から47番目｜⏱のこり7」 */
+.uni-status { padding: 2px 0; margin: 0 0 4px; }
+.uni-line { margin: 0; font-size: 1rem; }
+.uni-line > span:empty { display: none; }
+#uni-steps { margin-left: 0.4em; font-weight: normal; }
+#uni-rank::before, .uni-line .points-left::before { content: "｜"; color: #aaa; font-weight: normal; }
+.uni-line .points-left {
+  position: static; display: inline; background: none; padding: 0; margin: 0;
+  font-weight: bold; color: #1e4f9a;
+}
+.uni-line .points-left.done { background: none; color: #2e7d32; }
+.uni-more { margin: 0 0 6px; }
+.uni-more .outlook-mini { margin: 4px 0; }
+
+/* カード：選択肢は2列。⏱ と 🎯 は1行に */
+.card { padding: 10px 12px; margin-bottom: 8px; }
+.action-cards { margin: 0 0 6px; }
+.action-card { margin-bottom: 0; }
+.action-title { margin: 0 0 2px; }
+.action-cards .action-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.action-option .opt-line { font-size: 0.85rem; }
+.action-option .opt-line .opt-time { font-size: 0.85rem; margin-right: 4px; }
+
+/* 「もどる」「次へ」は横にならべる */
+.step-nav { flex-direction: row; margin: 8px 0 0; }
+.step-nav button { flex: 1; }
+
+/* イベントの選択肢 */
+#uni-event .buttons { margin: 6px 0 0; }
+
+/* のこりの時間：行を少し低く */
+.time-row { padding: 3px 0; }
+.time-row .chip-score { background: #e3f0e3; color: #2e7d32; }
+.chip-risk { background: #fff1e0; color: #c25e00; }
+#btn-time-back { display: block; margin: 2px auto 0; }
+
+/* 100人のます（小さい形）：1ます約22px */
+.hundred-wrap.compact .hundred { max-width: 230px; margin: 4px 0; gap: 2px; }
+.hundred-wrap.compact .all-line { margin: 20px 30px 16px 8px; }
+.hundred-move { margin: 0; text-align: center; font-size: 0.9rem; }
+
+/* 1年のまとめ：順位・貯金・疲れの3つのタイル */
+.year-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+.year-tiles .tile { background: #f6f8fc; border-radius: 6px; padding: 6px 2px; }
+.year-tiles small { display: block; color: #666; font-size: 0.75rem; }
+.year-tiles b { display: block; font-size: 1.05rem; }
+.year-tiles span { font-size: 0.8rem; }
+.year-tiles .plus { color: #2e7d32; font-weight: bold; }
+.year-tiles .risk { color: #c25e00; font-weight: bold; }
+.loan-line {
+  margin: 8px 0 0; padding: 4px 8px; border-radius: 6px; font-weight: bold; color: #6b4b00;
+  background: repeating-linear-gradient(45deg, #fff3cf 0 8px, #fbe6a6 8px 16px);
+}
+.loan-sub { margin: 2px 0 0 8px; font-size: 0.85rem; }
+.year-tip { margin: 8px 0 0; padding: 6px 8px; border-left: 4px solid #2e7d32; background: #f1f8f1; font-size: 0.9rem; }
+.year-tip .factor-note { display: block; }
+
+/* 「くわしく」のカード（閉じていると1行） */
+details.more-card summary { cursor: pointer; color: #1e4f9a; font-size: 0.85rem; }
+
+/* ここまでの大学生活：問いと選択肢を短く */
+.past-q { margin: 6px 0 0; }
+.past-q legend { margin-bottom: 0; }
+.past-q label { margin: 0 10px 0 0; }
+.past-when .past-sub { margin: 0 0 2px 1.2em; }
+.past-grow { margin: 0; }
+.past-grow .plus { font-weight: bold; }
+#btn-past-edit { align-self: center; }
+
+/* 就活：受ける順番と、60歳までの年収の3行 */
+.job-flow { margin: 4px 0; }
+.job-flow li { margin-bottom: 2px; }
+.job-better { margin: 6px 0; padding: 6px 8px; font-size: 0.9rem; text-align: left; }
+.job-compare.compact td { padding: 3px 6px; }
+
+/* デザイン係の指摘（2026-12-06） */
+.action-option .opt-note.pass-rate { font-size: 0.85rem; font-weight: bold; color: #222; }
+.all-top, .all-bottom, .all-me { font-size: 11px; }
+.hundred-key { margin: 0; text-align: center; font-size: 0.72rem; color: #666; }
+.hundred-key .h-cell { width: 9px; min-width: 9px; vertical-align: middle; margin: 0 2px; }
+.time-row { padding: 2px 0; }
+.nowrap { white-space: nowrap; }
+.job-flow-name small { font-weight: normal; color: #666; font-size: 0.75rem; }
+.job-better { background: #f0f0f0; color: #333; }
+.money-row.striped { background: repeating-linear-gradient(45deg, #fff3cf 0 8px, #fbe6a6 8px 16px); border-radius: 6px; padding: 2px 6px; }
+.uni-line { font-size: 0.95rem; }
+.time-row .name .event-adjust { font-size: 0.72rem; line-height: 1.35; }
+.uni-line { font-size: 0.9rem; }
+.uni-line > span { white-space: nowrap; }
+
+/* 出来事の選択肢（大学・社会人どちらも）：白いわく。お金は −＝赤、＋＝緑（2026-12-06 ユーザー：社会人もそろえる） */
+.life-event button.choice { background: #fff; color: #222; border: 2px solid #ccd3df; text-align: left; }
+.life-event button.choice:hover { background: #f0f4fa; }
+.life-event button.choice small.minus { color: #c62828; font-weight: bold; }
+.life-event button.choice small.plus { color: #2e7d32; font-weight: bold; }
+.life-event button.choice small.risk { color: #c25e00; font-weight: bold; }
+
+/* =========================================================
+   SVG の絵（2026-12-06・tasks/plan-illustrations.md）
+   ========================================================= */
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+/* カードと時間の行のアイコン（線はこいグレー、塗りはうすい青） */
+.ic { width: 1.25em; height: 1.25em; vertical-align: -0.25em; color: #333; }
+
+/* 100人のます：丸 → 人形。ほか＝うすい青、あなた＝こい青＋上に ▼、フリーター＝灰色、データの外＝うすく小さく */
+.h-cell { background: none !important; border-radius: 0; color: #c9dbf2; position: relative; }
+.h-cell svg { width: 100%; height: 100%; display: block; }
+.h-cell.freeter { color: #9e9e9e; }
+/* データの外（仮）：点線のりんかくだけ（仮の色のルール） */
+.h-cell.outside { color: transparent; }
+.h-cell.outside svg { stroke: #7f9cc4; stroke-width: 1.3; stroke-dasharray: 2 1.5; }
+.h-cell.outside svg { transform: scale(0.8); }
+.h-cell.me { color: #1e4f9a; transform: none; font-size: 0; }
+.hundred .h-cell.me::before {
+  content: "▼"; position: absolute; left: 50%; top: -0.95em; transform: translateX(-50%);
+  font-size: 9px; line-height: 1; color: #1e4f9a;
+}
+.hundred-legend .h-cell, .hundred-key .h-cell { width: 14px; min-width: 14px; height: 14px; display: inline-block; vertical-align: -1px; }
+
+/* 出てきたとき：あなたの人形が小さくはずむ（前の丸の動きのかわり） */
+.h-cell.me.first { animation: person-pop 0.6s ease-out both; }
+@keyframes person-pop {
+  0% { transform: scale(0.3); }
+  60% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+/* 順位が動いたとき：前の場所（--dx・--dy ます）からすべって来る */
+.h-cell.me.slide { animation: person-slide 0.5s ease-out both; }
+@keyframes person-slide {
+  from { transform: translate(calc(var(--dx) * (100% + 2px)), calc(var(--dy) * (100% + 2px))); }
+  to { transform: none; }
+}
+/* ぬいた人：緑で1回だけ光る */
+.h-cell.passed { animation: person-passed 0.9s ease-out both; }
+@keyframes person-passed {
+  0%, 40% { color: #2e7d32; }
+  100% { color: #c9dbf2; }
+}
+/* 就活の結果：見込みの場所は こい青の点線の人形。あなたは少し待ってから、そこから結果の場所へすべる */
+.h-cell.expect { color: transparent; }
+.h-cell.expect svg { stroke: #1e4f9a; stroke-width: 1.8; stroke-dasharray: 2 1.5; }
+.h-cell.me.from-expect { animation: person-slide 1.2s ease-in-out 0.6s both; z-index: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .h-cell.me.first, .h-cell.me.slide, .h-cell.passed, .h-cell.me.from-expect { animation: none; }
+}
+
+/* 就活の3つの段の図（SVG） */
+.job-stairs { width: 100%; height: auto; display: block; margin: 2px 0 4px; }
+.job-stairs text { font-size: 11.5px; fill: #333; }
+.job-stairs .st-down { font-size: 10.5px; fill: #666; }
+.job-stairs .st-name { font-size: 12.5px; font-weight: bold; }
+.job-stairs .st-note { font-size: 11px; font-weight: normal; fill: #666; }
+.job-stairs .st-total { font-size: 13px; font-weight: bold; fill: #1e4f9a; }
+.job-stairs .st-road { stroke: #1e4f9a; stroke-opacity: 0.6; stroke-linecap: round; }
+.job-stairs .st-gate path, .job-stairs .st-flag path { fill: #fff; stroke: #333; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.job-stairs .ok path { stroke: #2e7d32; fill: #e3f1e3; }
+.job-stairs .ng path { stroke: #c25e00; fill: #fbeadb; }
+.job-stairs .ok text { fill: #2e7d32; font-weight: bold; }
+.job-stairs .ng text { fill: #c25e00; font-weight: bold; }
+/* あなたの人形：門を通るたびに右へ（main.js の jobStairsPlay が transform を入れる） */
+.job-stairs .st-me { color: #1e4f9a; opacity: 0; transition: transform 0.4s ease-out, opacity 0.2s; }
+.job-stairs .now .st-me { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .job-stairs .st-me { transition: none; } }
+
+/* 30歳の1日の帯の図（SVG）：入る＝緑、出る＝赤、返済＝しまもよう、のこり＝緑 */
+.day30-band { width: 100%; height: auto; display: block; margin: 0 0 6px; }
+.day30-band .b-pay { fill: #2e7d32; opacity: 0.5; }
+.day30-band text { font-size: 11px; fill: #fff; font-weight: bold; }
+.day30-band .b-txt { fill: #2e7d32; }
+.day30-band .b-short { fill: #c62828; font-weight: bold; }
+.day30-band .rent rect { fill: #c62828; }
+.day30-band .living rect { fill: #e57373; }
+.day30-band .loan rect { fill: url(#p-loan); }
+.day30-band .left rect { fill: #2e7d32; }
+.day30-band .b-seg { transform-box: fill-box; transform-origin: left; animation: band-grow 0.35s ease-out both; }
+@keyframes band-grow { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .day30-band .b-seg { animation: none; } }
+
+/* 100人のます：1番は右上（ふつうは左上から読むので、かどに小さく書く） */
+.hundred { position: relative; }
+.hundred::after { content: "1番"; position: absolute; right: 6px; top: -13px; font-size: 9px; line-height: 1; color: #1e4f9a; }
